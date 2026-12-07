@@ -3,7 +3,7 @@
 > **Fases:** F2d · F4 (nada de tela além da página pública da vaga) · **Depende de:** `profyla_api` F2d ·
 > **Data:** 25/11/2026
 >
-> Leia antes: `../maaxis-core/docs/CONTRATO-INTEGRACAO.md` §2.3, §3, §9 e
+> Leia antes: `../maaxis-core-server/docs/CONTRATO-INTEGRACAO.md` §2.3, §3, §9 e
 > `../profyla_api/REESTRUTURACAO-ECOSSISTEMA.md` (as três áreas e as rotas novas).
 
 ---
