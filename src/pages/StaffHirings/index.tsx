@@ -13,7 +13,12 @@ import { listForms } from "../../services/admin/forms";
 import type { AdminForm } from "../../services/admin/forms/dto";
 import { listRecruiters } from "../../services/admin/recruiters";
 import type { AdminRecruiter } from "../../services/admin/recruiters/dto";
+import { PlanLimitNotice } from "../../components/PlanLimitNotice";
+import { useAuth } from "../../hooks/useAuth";
+import { usePlanLimit } from "../../hooks/usePlanLimit";
 import { getApiErrorMessage } from "../../utils/api-error";
+import { isGlobalTemplate, TEMPLATE_BADGE } from "../../utils/templates";
+import { featureEnabled, lockedFeature, PLAN_FEATURE } from "../../utils/plan";
 import { ConfirmDialog } from "../StaffKit/ConfirmDialog";
 import {
   Actions,
@@ -66,6 +71,8 @@ const emptyForm: FormState = {
 };
 
 export function StaffHiringsPage() {
+  const { currentCompany } = useAuth();
+  const planLimit = usePlanLimit();
   const [items, setItems] = useState<AdminHiring.Item[]>([]);
   const [jobs, setJobs] = useState<AdminJob.Item[]>([]);
   const [forms, setForms] = useState<AdminForm.Item[]>([]);
@@ -143,6 +150,7 @@ export function StaffHiringsPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    planLimit.clear();
 
     try {
       if (editingId) {
@@ -167,7 +175,22 @@ export function StaffHiringsPage() {
       resetForm();
       await loadData();
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Erro ao salvar processo seletivo."));
+      // Abrir acima do limite do plano: o aviso do plano explica e leva ao Suporte Axis.
+      if (!planLimit.handle(error)) toast.error(getApiErrorMessage(error, "Erro ao salvar processo seletivo."));
+    }
+  }
+
+  // Exportar é do plano com `profyla.export`: sem ele, o aviso do plano no lugar do arquivo.
+  async function exportCsv(id: number) {
+    planLimit.clear();
+    if (!featureEnabled(currentCompany?.plan, PLAN_FEATURE.export)) {
+      planLimit.show(lockedFeature(PLAN_FEATURE.export));
+      return;
+    }
+    try {
+      await exportHiringApplicationsCsv(id);
+    } catch (error) {
+      if (!planLimit.handle(error)) toast.error(getApiErrorMessage(error, "Não foi possível exportar."));
     }
   }
 
@@ -210,12 +233,14 @@ export function StaffHiringsPage() {
   }
 
   async function changeStatus(item: AdminHiring.Item, status: string) {
+    planLimit.clear();
     try {
       await updateHiring(item.id, { status });
       toast.success(status === "closed" ? "Processo encerrado." : "Processo aberto.");
       await loadData();
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Não foi possível alterar o status."));
+      // Reabrir acima do limite do plano: o aviso do plano explica e leva ao Suporte Axis.
+      if (!planLimit.handle(error)) toast.error(getApiErrorMessage(error, "Não foi possível alterar o status."));
     }
   }
 
@@ -243,6 +268,8 @@ export function StaffHiringsPage() {
           Uma vaga pode gerar vários processos. Configure período, status e vincule formulário/prova para automatizar as etapas.
         </Lead>
       </Hero>
+
+      {planLimit.limit ? <PlanLimitNotice limit={planLimit.limit} onDismiss={planLimit.clear} /> : null}
 
       <Panel>
         <PanelTitle>{editingId ? "Editar processo" : "Novo processo"}</PanelTitle>
@@ -305,7 +332,7 @@ export function StaffHiringsPage() {
                 <option value="">Nenhum</option>
                 {forms.map((dynamicForm) => (
                   <option key={dynamicForm.id} value={dynamicForm.id}>
-                    {dynamicForm.title}
+                    {dynamicForm.title}{isGlobalTemplate(dynamicForm) ? ` (${TEMPLATE_BADGE})` : ""}
                   </option>
                 ))}
               </Select>
@@ -320,7 +347,7 @@ export function StaffHiringsPage() {
                 <option value="">Nenhuma</option>
                 {exams.map((exam) => (
                   <option key={exam.id} value={exam.id}>
-                    {exam.title}
+                    {exam.title}{isGlobalTemplate(exam) ? ` (${TEMPLATE_BADGE})` : ""}
                   </option>
                 ))}
               </Select>
@@ -374,10 +401,7 @@ export function StaffHiringsPage() {
                       <Button type="button" onClick={() => setPendingAlertId(item.id)}>Alertar compatíveis</Button>
                     ) : null}
                     <Button type="button" onClick={() => void openCriteria(item.id)}>Critérios</Button>
-                    <Button
-                      type="button"
-                      onClick={() => void exportHiringApplicationsCsv(item.id).catch((error) => toast.error(getApiErrorMessage(error, "Não foi possível exportar.")))}
-                    >
+                    <Button type="button" onClick={() => void exportCsv(item.id)}>
                       Exportar CSV
                     </Button>
                     <Button type="button" onClick={() => beginEdit(item)}>

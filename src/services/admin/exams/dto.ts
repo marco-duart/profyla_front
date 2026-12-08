@@ -17,6 +17,9 @@ export namespace AdminExam {
     title: string;
     description: string;
     department: string;
+    // Modelo da plataforma (company_id nulo): a empresa só lê e duplica.
+    global?: boolean;
+    company_id?: number | null;
     theme_url?: string;
     questions?: Question[];
     questions_count?: number;

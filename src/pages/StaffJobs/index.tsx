@@ -1,10 +1,8 @@
 import { listKnowledgesCatalog, listSkillsCatalog, type CatalogEntry } from "../../services/admin/catalog";
 import type { Pagination as PaginationData } from "../../services/pagination";
 import { Pagination } from "../StaffKit/Pagination";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { listCompanies } from "../../services/admin/companies";
-import type { AdminCompany } from "../../services/admin/companies/dto";
 import { createJob, deleteJob, listJobsPage, updateJob } from "../../services/admin/jobs";
 import type { AdminJob } from "../../services/admin/jobs/dto";
 import { getApiErrorMessage } from "../../utils/api-error";
@@ -27,12 +25,10 @@ import {
   Page,
   Panel,
   PanelTitle,
-  Select,
   Textarea,
 } from "../StaffKit/styles";
 
 type JobFormState = {
-  company_id: string;
   title: string;
   description: string;
   requirements: string;
@@ -46,7 +42,6 @@ type JobFormState = {
 };
 
 const emptyForm: JobFormState = {
-  company_id: "",
   title: "",
   description: "",
   requirements: "",
@@ -92,8 +87,6 @@ function RequirementPicker({ label, catalog, wanted, onChange }: {
 
 export function StaffJobsPage() {
   const [jobs, setJobs] = useState<AdminJob.Item[]>([]);
-  const [companies, setCompanies] = useState<AdminCompany.Item[]>([]);
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string>("");
   const [form, setForm] = useState<JobFormState>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
@@ -107,20 +100,15 @@ export function StaffJobsPage() {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState<PaginationData | null>(null);
 
-  // The company list is small and needed for names/selects; the jobs list is paged on the server
-  // (and filtered there by company).
+  // The jobs list is paged on the server and already limited to the company in use.
   async function loadData(targetPage = page) {
-    const [jobsResponse, companiesResponse] = await Promise.all([
-      listJobsPage(targetPage, selectedCompanyId ? Number(selectedCompanyId) : undefined),
-      listCompanies(),
-    ]);
+    const jobsResponse = await listJobsPage(targetPage);
     if (jobsResponse.records.length === 0 && targetPage > 1) {
       setPage(targetPage - 1);
       return;
     }
     setJobs(jobsResponse.records);
     setPagination(jobsResponse.pagination);
-    setCompanies(companiesResponse);
   }
 
   useEffect(() => {
@@ -131,22 +119,15 @@ export function StaffJobsPage() {
   useEffect(() => {
     void loadData(page);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, selectedCompanyId]);
+  }, [page]);
 
   const filteredJobs = jobs;
-
-  const companyNameById = useMemo(() => {
-    const map = new Map<number, string>();
-    for (const company of companies) map.set(company.id, company.company_name);
-    return map;
-  }, [companies]);
 
   function beginEdit(item: AdminJob.Item) {
     setEditingId(item.id);
     setWantedSkills(new Map((item.skills ?? []).map((entry) => [entry.id, entry.required])));
     setWantedKnowledges(new Map((item.knowledges ?? []).map((entry) => [entry.id, entry.required])));
     setForm({
-      company_id: String(item.company_id),
       title: item.title,
       description: item.description ?? "",
       requirements: item.requirements ?? "",
@@ -172,7 +153,6 @@ export function StaffJobsPage() {
 
     try {
       const payload = {
-        company_id: Number(form.company_id),
         title: form.title,
         description: form.description,
         requirements: form.requirements,
@@ -231,21 +211,6 @@ export function StaffJobsPage() {
         <PanelTitle>{editingId ? "Editar vaga" : "Nova vaga"}</PanelTitle>
         <form onSubmit={handleSubmit}>
           <Grid>
-            <Field>
-              Empresa
-              <Select
-                required
-                value={form.company_id}
-                onChange={(event) => setForm((prev) => ({ ...prev, company_id: event.target.value }))}
-              >
-                <option value="">Selecione</option>
-                {companies.map((company) => (
-                  <option key={company.id} value={company.id}>
-                    {company.company_name} ({company.cnpj})
-                  </option>
-                ))}
-              </Select>
-            </Field>
             <Field>
               Título da vaga
               <Input
@@ -350,18 +315,6 @@ export function StaffJobsPage() {
 
       <Panel>
         <PanelTitle>Lista de vagas</PanelTitle>
-        <Field>
-          Filtrar por empresa
-          <Select value={selectedCompanyId} onChange={(event) => { setSelectedCompanyId(event.target.value); setPage(1); }}>
-            <option value="">Todas</option>
-            {companies.map((company) => (
-              <option key={company.id} value={company.id}>
-                {company.company_name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-
         {filteredJobs.length === 0 ? (
           <Empty>Nenhuma vaga encontrada para o filtro aplicado.</Empty>
         ) : (
@@ -380,7 +333,7 @@ export function StaffJobsPage() {
                   </Actions>
                 </ItemTop>
                 <Meta>
-                  {companyNameById.get(job.company_id) ?? "Empresa não encontrada"} · {job.modality || "Modalidade não informada"} · {job.job_location || "Sem local"}
+                  {job.modality || "Modalidade não informada"} · {job.job_location || "Sem local"}
                 </Meta>
                 {job.salary ? <Meta>Faixa: {job.salary}</Meta> : null}
                 {(job.skills?.length ?? 0) + (job.knowledges?.length ?? 0) > 0 ? (

@@ -1,13 +1,13 @@
 import { NotificationBell } from "../NotificationBell";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import { FiMenu, FiX } from "react-icons/fi";
-import toast from "react-hot-toast";
 import icon from "../../assets/icon-192.png";
 import { LegalLinks } from "../LegalLinks";
 import { Avatar } from "../Avatar";
 import { useAccountPhoto } from "../../hooks/useAccountPhoto";
 import { useAuth } from "../../hooks/useAuth";
+import { useRememberArea } from "../../hooks/useRememberArea";
+import { planLabel } from "../../utils/plan";
 import {
   ActionButton,
   Backdrop,
@@ -16,67 +16,34 @@ import {
   BrandSubtitle,
   BrandText,
   BrandTitle,
+  CompanyRow,
+  CompanySelect,
+  CompanySwitcher,
   Content,
   DrawerClose,
+  FooterLink,
   Layout,
   MenuButton,
   Nav,
   NavItem,
   NavSectionLabel,
+  PlanTag,
   Sidebar,
+  SupportBanner,
   TopBar,
   TopBarTitle,
 } from "./styles";
+import { useDrawer } from "./useDrawer";
 
+/** Área da empresa: menu, seletor de empresa no topo e a faixa do Suporte M.A. Axis. */
 export function StaffShell() {
   const navigate = useNavigate();
-  const { user, signOutSession } = useAuth();
+  const { user, me, companies, currentCompany, isCompanyAdmin, isPlatformAdmin, portalUrl, logout, selectCompany } = useAuth();
   const photoUrl = useAccountPhoto();
+  const { open: drawerOpen, setOpen: setDrawerOpen, close: closeDrawer, onKeyDown, menuButtonRef, drawerRef } = useDrawer();
+  useRememberArea("company");
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const drawerRef = useRef<HTMLElement>(null);
-
-  // Move focus into the drawer when it opens and back to the menu button when it closes.
-  useEffect(() => {
-    if (drawerOpen) {
-      drawerRef.current?.querySelector<HTMLElement>("a, button")?.focus();
-    }
-  }, [drawerOpen]);
-
-  function closeDrawer() {
-    setDrawerOpen(false);
-    menuButtonRef.current?.focus();
-  }
-
-  // Esc closes; Tab stays inside the open drawer.
-  function handleDrawerKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (!drawerOpen) return;
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      closeDrawer();
-      return;
-    }
-    if (event.key !== "Tab") return;
-
-    const focusable = drawerRef.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])");
-    if (!focusable || focusable.length === 0) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  async function handleSignOut(): Promise<void> {
-    await signOutSession();
-    toast.success("Sessão encerrada.");
-    navigate("/login", { replace: true });
-  }
+  const hasCandidate = me?.candidate.exists === true;
 
   return (
     <Layout>
@@ -91,12 +58,12 @@ export function StaffShell() {
         >
           <FiMenu size={20} />
         </MenuButton>
-        <TopBarTitle>Profyla</TopBarTitle>
+        <TopBarTitle>{currentCompany?.name ?? "Profyla"}</TopBarTitle>
         <span style={{ marginLeft: "auto" }}><NotificationBell /></span>
       </TopBar>
       {drawerOpen ? <Backdrop onClick={closeDrawer} aria-hidden="true" /> : null}
 
-      <Sidebar id="staff-drawer" ref={drawerRef} data-open={drawerOpen} onKeyDown={handleDrawerKeyDown} aria-label="Menu principal">
+      <Sidebar id="staff-drawer" ref={drawerRef} data-open={drawerOpen} onKeyDown={onKeyDown} aria-label="Menu principal">
         <DrawerClose type="button" aria-label="Fechar menu" onClick={closeDrawer}>
           <FiX size={18} />
         </DrawerClose>
@@ -104,15 +71,40 @@ export function StaffShell() {
           {photoUrl ? <Avatar src={photoUrl} name={user?.name} size={36} /> : <BrandIcon src={icon} alt="" />}
           <BrandText>
             <BrandTitle>Profyla</BrandTitle>
-            <BrandSubtitle>{user?.name} | equipe</BrandSubtitle>
+            <BrandSubtitle>{user?.name} | {isCompanyAdmin ? "administrador" : "recrutador"}</BrandSubtitle>
           </BrandText>
           <span style={{ marginLeft: "auto" }}><NotificationBell side="left" /></span>
         </Brand>
 
         {/* Any click on a nav link closes the drawer (below @md). */}
         <Nav onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setDrawerOpen(false); }}>
+          {currentCompany ? (
+            <CompanySwitcher aria-label="Empresa">
+              <CompanyRow>
+                <Avatar src={currentCompany.logoUrl} name={currentCompany.name} size={32} />
+                <strong title={currentCompany.name}>{currentCompany.name}</strong>
+              </CompanyRow>
+              {companies.length > 1 ? (
+                <CompanySelect
+                  aria-label="Trocar de empresa"
+                  value={currentCompany.coreOrgId}
+                  onChange={(event) => {
+                    selectCompany(event.target.value);
+                    navigate("/staff/home");
+                    setDrawerOpen(false);
+                  }}
+                >
+                  {companies.map((company) => (
+                    <option key={company.coreOrgId} value={company.coreOrgId}>{company.name}</option>
+                  ))}
+                </CompanySelect>
+              ) : null}
+              <PlanTag>Plano: {planLabel(currentCompany.plan)}</PlanTag>
+            </CompanySwitcher>
+          ) : null}
+
           <NavSectionLabel>Visão geral</NavSectionLabel>
-          <NavItem to="/staff/home">Painel da equipe</NavItem>
+          <NavItem to="/staff/home">Painel da empresa</NavItem>
           <NavItem to="/staff/metrics">Métricas</NavItem>
           <NavItem to="/staff/novidades">Novidades</NavItem>
 
@@ -123,7 +115,6 @@ export function StaffShell() {
           <NavItem to="/staff/interviews">Entrevistas</NavItem>
 
           <NavSectionLabel>Catálogo</NavSectionLabel>
-          <NavItem to="/staff/companies">Empresas</NavItem>
           <NavItem to="/staff/jobs">Vagas</NavItem>
 
           <NavSectionLabel>Avaliações</NavSectionLabel>
@@ -131,13 +122,19 @@ export function StaffShell() {
           <NavItem to="/staff/forms">Formulários dinâmicos</NavItem>
 
           <NavSectionLabel>Administração</NavSectionLabel>
-          <NavItem to="/staff/users">Usuários</NavItem>
-          {user?.role === "ti" ? <NavItem to="/staff/audit">Auditoria</NavItem> : null}
+          <NavItem to="/staff/company">Empresa</NavItem>
+          {isCompanyAdmin ? <NavItem to="/staff/team">Equipe</NavItem> : null}
+          {isCompanyAdmin ? <NavItem to="/staff/audit">Auditoria</NavItem> : null}
           <NavItem to="/staff/account">Conta</NavItem>
+
+          {hasCandidate || isPlatformAdmin ? <NavSectionLabel>Outras áreas</NavSectionLabel> : null}
+          {hasCandidate ? <NavItem to="/candidate/home">Ver como candidato</NavItem> : null}
+          {isPlatformAdmin ? <NavItem to="/platform/home">Plataforma</NavItem> : null}
         </Nav>
 
         <div style={{ display: "grid", gap: "12px" }}>
-          <ActionButton type="button" onClick={handleSignOut}>
+          <FooterLink href={portalUrl || undefined} target="_blank" rel="noreferrer">Minha conta Maaxis</FooterLink>
+          <ActionButton type="button" onClick={() => void logout()}>
             Sair
           </ActionButton>
           <LegalLinks />
@@ -145,7 +142,11 @@ export function StaffShell() {
       </Sidebar>
 
       <Content>
-        <Outlet />
+        {currentCompany?.support ? (
+          <SupportBanner role="status">Suporte M.A. Axis em atendimento</SupportBanner>
+        ) : null}
+        {/* Trocar de empresa remonta as páginas: nada do que estava na tela é da empresa nova. */}
+        <Outlet key={currentCompany?.coreOrgId ?? "none"} />
       </Content>
     </Layout>
   );

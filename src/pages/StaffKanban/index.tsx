@@ -22,8 +22,6 @@ import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { listAdminApplications, moveApplicationsBatch, moveApplicationStage } from "../../services/admin/applications";
 import type { AdminApplication } from "../../services/admin/applications/dto";
-import { listCompanies } from "../../services/admin/companies";
-import type { AdminCompany } from "../../services/admin/companies/dto";
 import { getHiring, listHirings } from "../../services/admin/hirings";
 import type { AdminHiring } from "../../services/admin/hirings/dto";
 import { listJobs } from "../../services/admin/jobs";
@@ -245,13 +243,11 @@ function StageColumn({
 }
 
 export function StaffKanbanPage() {
-  const [companies, setCompanies] = useState<AdminCompany.Item[]>([]);
   const [jobs, setJobs] = useState<AdminJob.Item[]>([]);
   const [hirings, setHirings] = useState<AdminHiring.Item[]>([]);
   const [stages, setStages] = useState<AdminHiring.Stage[]>([]);
   const [applications, setApplications] = useState<AdminApplication.Item[]>([]);
 
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string>("");
   const [selectedJobId, setSelectedJobId] = useState<string>("");
   const [selectedHiringId, setSelectedHiringId] = useState<string>("");
 
@@ -278,14 +274,6 @@ export function StaffKanbanPage() {
     return map;
   }, [stages]);
 
-  const jobsByCompany = useMemo(() => {
-    if (!selectedCompanyId) {
-      return jobs;
-    }
-
-    return jobs.filter((job) => job.company_id === Number(selectedCompanyId));
-  }, [jobs, selectedCompanyId]);
-
   const hiringsByJob = useMemo(() => {
     if (!selectedJobId) {
       return hirings;
@@ -300,13 +288,11 @@ export function StaffKanbanPage() {
   );
 
   async function loadBaseData() {
-    const [companiesResponse, jobsResponse, hiringsResponse] = await Promise.all([
-      listCompanies(),
+    const [jobsResponse, hiringsResponse] = await Promise.all([
       listJobs(),
       listHirings(),
     ]);
 
-    setCompanies(companiesResponse);
     setJobs(jobsResponse);
     setHirings(hiringsResponse);
   }
@@ -566,25 +552,6 @@ export function StaffKanbanPage() {
         <h3>Contexto do processo</h3>
         <Filters>
           <Field>
-            Empresa
-            <Select
-              value={selectedCompanyId}
-              onChange={(event) => {
-                setSelectedCompanyId(event.target.value);
-                setSelectedJobId("");
-                setSelectedHiringId("");
-              }}
-            >
-              <option value="">Selecione</option>
-              {companies.map((company) => (
-                <option key={company.id} value={company.id}>
-                  {company.company_name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-
-          <Field>
             Vaga
             <Select
               value={selectedJobId}
@@ -594,7 +561,7 @@ export function StaffKanbanPage() {
               }}
             >
               <option value="">Selecione</option>
-              {jobsByCompany.map((job) => (
+              {jobs.map((job) => (
                 <option key={job.id} value={job.id}>
                   {job.title}
                 </option>

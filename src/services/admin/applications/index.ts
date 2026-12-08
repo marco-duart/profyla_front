@@ -2,7 +2,7 @@ import api from "../../../configs/api";
 import type { AdminApplication } from "./dto";
 
 export async function listAdminApplications(search?: string): Promise<AdminApplication.Item[]> {
-  const response = await api.get<AdminApplication.Item[]>("/api/admins/applications", {
+  const response = await api.get<AdminApplication.Item[]>("/api/company/applications", {
     params: search
       ? { "q[hiring_process_stage_title_or_hiring_process_stage_hiring_process_job_posting_title_or_candidate_name_cont]": search }
       : undefined,
@@ -12,7 +12,7 @@ export async function listAdminApplications(search?: string): Promise<AdminAppli
 }
 
 export async function moveApplicationStage(params: AdminApplication.MoveStageParams): Promise<void> {
-  await api.patch("/api/admins/application", params);
+  await api.patch("/api/company/application", params);
 }
 
 // Moves several applications at once; the server applies it in one transaction (all or none).
@@ -22,6 +22,6 @@ export async function moveApplicationsBatch(params: {
   feedback_title?: string;
   specific_comment?: string;
 }): Promise<{ moved: number; message: string }> {
-  const response = await api.patch<{ moved: number; message: string }>("/api/admins/applications/batch", params);
+  const response = await api.patch<{ moved: number; message: string }>("/api/company/applications/batch", params);
   return response.data;
 }

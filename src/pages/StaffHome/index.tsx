@@ -3,8 +3,12 @@ import { PageSkeleton } from "../../components/PageSkeleton";
 import { formatDateTime } from "../../utils/format";
 import { interviewTypeLabel } from "../../utils/labels";
 import { useEffect, useMemo, useState } from "react";
-import { listCompanies } from "../../services/admin/companies";
-import type { AdminCompany } from "../../services/admin/companies/dto";
+import { Link } from "react-router-dom";
+import toast from "react-hot-toast";
+import { useAuth } from "../../hooks/useAuth";
+import { activateOrganization } from "../../services/organizations";
+import { getApiErrorMessage } from "../../utils/api-error";
+import { openProcessLimit, planLabel } from "../../utils/plan";
 import { listJobs } from "../../services/admin/jobs";
 import type { AdminJob } from "../../services/admin/jobs/dto";
 import { listHirings } from "../../services/admin/hirings";
@@ -17,6 +21,7 @@ import { listAdminApplications } from "../../services/admin/applications";
 import type { AdminApplication } from "../../services/admin/applications/dto";
 import {
   Badge,
+  Button,
   Empty,
   FunnelFill,
   FunnelLabelRow,
@@ -41,7 +46,8 @@ import {
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function StaffHomePage() {
-  const [companies, setCompanies] = useState<AdminCompany.Item[]>([]);
+  const { currentCompany, pendingActivation, isCompanyAdmin, refresh } = useAuth();
+  const [activating, setActivating] = useState<string | null>(null);
   const [jobs, setJobs] = useState<AdminJob.Item[]>([]);
   const [hirings, setHirings] = useState<AdminHiring.Item[]>([]);
   const [interviews, setInterviews] = useState<AdminInterview.Item[]>([]);
@@ -51,15 +57,13 @@ export function StaffHomePage() {
 
   useEffect(() => {
     async function loadAll() {
-      const [companiesRes, jobsRes, hiringsRes, interviewsRes, examsRes, applicationsRes] = await Promise.all([
-        listCompanies(),
+      const [jobsRes, hiringsRes, interviewsRes, examsRes, applicationsRes] = await Promise.all([
         listJobs(),
         listHirings(),
         listInterviews(),
         listExams(),
         listAdminApplications(),
       ]);
-      setCompanies(companiesRes);
       setJobs(jobsRes);
       setHirings(hiringsRes);
       setInterviews(interviewsRes);
@@ -69,6 +73,21 @@ export function StaffHomePage() {
     }
     void loadAll();
   }, []);
+
+  const openCount = useMemo(() => hirings.filter((hiring) => hiring.status === "open").length, [hirings]);
+
+  async function activate(orgId: string) {
+    setActivating(orgId);
+    try {
+      await activateOrganization(orgId);
+      await refresh();
+      toast.success("Profyla ativado.");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Não foi possível ativar o Profyla agora."));
+    } finally {
+      setActivating(null);
+    }
+  }
 
   const activeApplications = useMemo(() => applications.filter((app) => !app.terminal_state), [applications]);
 
@@ -103,10 +122,6 @@ export function StaffHomePage() {
 
   const maxFunnelCount = Math.max(1, ...funnelByStage.map((row) => row.count));
 
-  const recentCompanies = useMemo(
-    () => [...companies].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? "")).slice(0, 5),
-    [companies],
-  );
   const recentJobs = useMemo(
     () => [...jobs].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? "")).slice(0, 5),
     [jobs],
@@ -119,20 +134,49 @@ export function StaffHomePage() {
   return (
     <Page>
       <Hero>
-        <h2>Painel RH</h2>
-        <Lead>Visão geral do funcionamento operacional: vagas, processos, candidaturas e entrevistas em um so lugar.</Lead>
+        <h2>{currentCompany?.name ?? "Painel da empresa"}</h2>
+        <Lead>Visão geral do funcionamento operacional: vagas, processos, candidaturas e entrevistas em um só lugar. <Link to="/staff/company">Dados da empresa</Link></Lead>
       </Hero>
+
+      {isCompanyAdmin && pendingActivation.length > 0 ? (
+        <Panel>
+          <PanelTitle>Ativar o Profyla em outra empresa</PanelTitle>
+          <Lead>Você também administra estas empresas na sua conta Maaxis. Ative o Profyla para usar nelas.</Lead>
+          <List>
+            {pendingActivation.map((item) => (
+              <Item key={item.coreOrgId}>
+                <ItemTop>
+                  <strong>{item.name}</strong>
+                  <Button
+                    type="button"
+                    tone="brand"
+                    disabled={activating !== null}
+                    onClick={() => void activate(item.coreOrgId)}
+                  >
+                    {activating === item.coreOrgId ? "Ativando..." : `Ativar o Profyla para ${item.name}`}
+                  </Button>
+                </ItemTop>
+              </Item>
+            ))}
+          </List>
+        </Panel>
+      ) : null}
 
       <StatGrid>
         <StatTile>
           <StatLabel>Vagas cadastradas</StatLabel>
           <StatValue>{jobs.length}</StatValue>
-          <StatTrend tone="neutral">{companies.length} empresas parceiras</StatTrend>
+          <StatTrend tone="neutral">Plano: {planLabel(currentCompany?.plan)}</StatTrend>
         </StatTile>
         <StatTile>
           <StatLabel>Processos seletivos</StatLabel>
           <StatValue>{hirings.length}</StatValue>
-          <StatTrend tone="neutral">{activeApplications.length} candidaturas em andamento</StatTrend>
+          <StatTrend tone="neutral">
+            {activeApplications.length} candidaturas em andamento
+            {openProcessLimit(currentCompany?.plan) !== null
+              ? ` · ${openCount} de ${openProcessLimit(currentCompany?.plan)} abertos no plano`
+              : ""}
+          </StatTrend>
         </StatTile>
         <StatTile featured={upcomingInterviews.length > 0}>
           <StatLabel>Entrevistas em 7 dias</StatLabel>
@@ -215,15 +259,6 @@ export function StaffHomePage() {
         <Panel>
           <PanelTitle>Adicionados recentemente</PanelTitle>
           <List>
-            {recentCompanies.map((company) => (
-              <Item key={`company-${company.id}`}>
-                <ItemTop>
-                  <strong>{company.company_name}</strong>
-                  <Badge tone="neutral">Empresa</Badge>
-                </ItemTop>
-                <Meta>{company.sector}</Meta>
-              </Item>
-            ))}
             {recentJobs.map((job) => (
               <Item key={`job-${job.id}`}>
                 <ItemTop>
@@ -233,7 +268,7 @@ export function StaffHomePage() {
                 <Meta>{job.modality || "Modalidade não informada"}</Meta>
               </Item>
             ))}
-            {recentCompanies.length === 0 && recentJobs.length === 0 ? (
+            {recentJobs.length === 0 ? (
               <Empty>Nenhum cadastro recente.</Empty>
             ) : null}
           </List>

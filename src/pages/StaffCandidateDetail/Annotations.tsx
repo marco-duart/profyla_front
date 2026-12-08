@@ -12,7 +12,7 @@ import {
 
 // Internal notes and tags: visible to the staff only, never to the candidate. Every change is audited.
 export function Annotations({ userId, initialTags }: { userId: number; initialTags: string[] }) {
-  const { user } = useAuth();
+  const { user, isCompanyAdmin } = useAuth();
   const [tags, setTagList] = useState<string[]>(initialTags);
   const [newTag, setNewTag] = useState("");
   const [notes, setNotes] = useState<CandidateAnnotation.Note[]>([]);
@@ -110,7 +110,7 @@ export function Annotations({ userId, initialTags }: { userId: number; initialTa
                 <Meta>{formatDateTime(note.created_at)}</Meta>
               </ItemTop>
               <p style={{ whiteSpace: "pre-line" }}>{note.body}</p>
-              {note.author_user_id === user?.id || user?.role === "ti" ? (
+              {note.author_user_id === user?.id || isCompanyAdmin ? (
                 <Actions>
                   <Button type="button" tone="danger" onClick={() => setPendingRemove(note)}>Remover</Button>
                 </Actions>

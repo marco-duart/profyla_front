@@ -1,69 +1,56 @@
 import { PhotoUploader } from "../../components/PhotoUploader";
 import { type FormEvent, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useAuth } from "../../hooks/useAuth";
-import { getAccount, updateAccount, updatePassword } from "../../services/account";
+import { getAccount, updateAccount } from "../../services/account";
 import { getApiErrorMessage } from "../../utils/api-error";
+import { maskPhone, phoneForInput, phoneToSend } from "../../utils/masks";
+import { portalBase } from "../../utils/portal";
 import { Actions, Button, Field, Grid, Hero, Input, Lead, Meta, Page, Panel, PanelTitle } from "../StaffKit/styles";
 
 export function StaffAccountPage() {
-  const { user, signOutSession } = useAuth();
-  const navigate = useNavigate();
+  const { currentCompany, isCompanyAdmin, portalUrl, logout, refresh } = useAuth();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [password, setPassword] = useState("");
-  const [passwordConfirmation, setPasswordConfirmation] = useState("");
 
   useEffect(() => {
     async function load() {
       const account = await getAccount();
       setName(account.name);
       setEmail(account.email);
-      setPhotoUrl(account.photo_url ?? null);
+      setPhone(phoneForInput(account.phone));
+      setPhotoUrl(account.photo_url ?? account.avatar_url ?? null);
     }
     void load();
   }, []);
 
-  async function handleSignOut() {
-    await signOutSession();
-    toast.success("Sessão encerrada.");
-    navigate("/login", { replace: true });
-  }
-
   async function handleUpdateAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const phoneValue = phoneToSend(phone);
+    if (phoneValue === undefined) {
+      toast.error("Digite um WhatsApp válido, com DDD.");
+      return;
+    }
     try {
-      await updateAccount({ name, email });
+      // O WhatsApp é da conta Maaxis: o servidor repassa a mudança ao Core.
+      await updateAccount({ phone: phoneValue });
+      await refresh();
       toast.success("Conta atualizada.");
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Erro ao atualizar conta."));
     }
   }
 
-  async function handleUpdatePassword(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!password || password !== passwordConfirmation) {
-      toast.error("As senhas precisam ser iguais.");
-      return;
-    }
-    try {
-      await updatePassword({ password, password_confirmation: passwordConfirmation });
-      setPassword("");
-      setPasswordConfirmation("");
-      toast.success("Senha atualizada.");
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Erro ao atualizar senha."));
-    }
-  }
+  const portal = portalBase(portalUrl);
 
   return (
     <Page>
       <Hero>
-        <h2>Conta da equipe RH</h2>
-        <Lead>Atualize seus dados de acesso e a senha da sua conta.</Lead>
+        <h2>Minha conta</h2>
+        <Lead>Os seus dados de acesso são da conta Maaxis, a mesma de outros sistemas da Maaxis.</Lead>
       </Hero>
 
       <Panel>
@@ -72,40 +59,31 @@ export function StaffAccountPage() {
       </Panel>
 
       <Panel>
-        <PanelTitle>Dados de acesso</PanelTitle>
-        <Meta>Papel: {user?.role}</Meta>
+        <PanelTitle>Dados da conta</PanelTitle>
+        <Meta>
+          Função em {currentCompany?.name ?? "sua empresa"}: {isCompanyAdmin ? "administrador" : "recrutador"}
+        </Meta>
         <form onSubmit={handleUpdateAccount}>
           <Grid>
             <Field>
               Nome
-              <Input value={name} onChange={(event) => setName(event.target.value)} />
+              <Input value={name} disabled />
             </Field>
             <Field>
               E-mail
-              <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-            </Field>
-          </Grid>
-          <Actions>
-            <Button type="submit" tone="brand">Salvar dados</Button>
-          </Actions>
-        </form>
-      </Panel>
-
-      <Panel>
-        <PanelTitle>Segurança</PanelTitle>
-        <form onSubmit={handleUpdatePassword}>
-          <Grid>
-            <Field>
-              Nova senha
-              <Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
+              <Input type="email" value={email} disabled />
             </Field>
             <Field>
-              Confirmar senha
-              <Input type="password" value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} />
+              WhatsApp
+              <Input inputMode="tel" value={phone} onChange={(event) => setPhone(maskPhone(event.target.value))} placeholder="(62) 99999-9999" />
             </Field>
           </Grid>
+          <Meta>Para mudar nome, e-mail ou senha, use a sua conta Maaxis.</Meta>
           <Actions>
-            <Button type="submit" tone="brand">Atualizar senha</Button>
+            <Button type="submit" tone="brand">Salvar WhatsApp</Button>
+            {portal ? (
+              <Button as="a" href={portal} target="_blank" rel="noreferrer">Minha conta Maaxis</Button>
+            ) : null}
           </Actions>
         </form>
       </Panel>
@@ -113,8 +91,8 @@ export function StaffAccountPage() {
       <Panel>
         <PanelTitle>Sessão</PanelTitle>
         <Actions>
-          <Button tone="danger" type="button" onClick={() => void handleSignOut()}>
-            Encerrar sessão
+          <Button tone="danger" type="button" onClick={() => void logout()}>
+            Sair
           </Button>
         </Actions>
       </Panel>

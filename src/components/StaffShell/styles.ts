@@ -222,3 +222,60 @@ export const Content = styled("main", {
     padding: "$8",
   },
 });
+
+export const CompanySwitcher = styled("div", {
+  display: "grid",
+  gap: "$2",
+  padding: "$3",
+  border: "1px solid $border",
+  borderRadius: "$sm",
+  backgroundColor: "$surface",
+});
+
+export const CompanyRow = styled("div", {
+  display: "flex",
+  alignItems: "center",
+  gap: "$3",
+  minWidth: 0,
+  "& strong": { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "$sm" },
+});
+
+export const CompanySelect = styled("select", {
+  width: "100%",
+  border: "1px solid $border",
+  borderRadius: "$sm",
+  backgroundColor: "$canvasAlt",
+  color: "$text",
+  padding: "$2 $3",
+  fontSize: "$sm",
+  "&:focus-visible": { outline: "2px solid $brand", outlineOffset: "2px" },
+});
+
+export const PlanTag = styled("span", {
+  fontSize: "$xs",
+  color: "$textMuted",
+});
+
+export const SupportBanner = styled("div", {
+  "@media print": { display: "none" },
+  padding: "$3 $4",
+  marginBottom: "$5",
+  border: "1px solid $warning",
+  borderRadius: "$sm",
+  backgroundColor: "$warningSubtle",
+  color: "$text",
+  fontSize: "$sm",
+  fontWeight: "$semibold",
+});
+
+export const FooterLink = styled("a", {
+  textDecoration: "none",
+  color: "$textMuted",
+  fontSize: "$sm",
+  padding: "$2 $1",
+  background: "none",
+  border: "none",
+  textAlign: "left",
+  cursor: "pointer",
+  "&:hover": { color: "$text" },
+});

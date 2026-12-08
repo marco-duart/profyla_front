@@ -1,20 +1,15 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import {
-  createExam,
-  createExamQuestion,
-  deleteExam,
-  deleteExamQuestion,
-  getExam,
-  listExams,
-  updateExam,
-  updateExamQuestion,
-} from "../../services/admin/exams";
+import { companyExams, duplicateExam, platformExams } from "../../services/admin/exams";
 import type { AdminExam } from "../../services/admin/exams/dto";
+import type { TemplateScope } from "../../services/admin/forms";
+import { useAuth } from "../../hooks/useAuth";
 import { getApiErrorMessage } from "../../utils/api-error";
+import { canDuplicateTemplate, canEditTemplate, isGlobalTemplate, TEMPLATE_BADGE } from "../../utils/templates";
 import { ConfirmDialog } from "../StaffKit/ConfirmDialog";
 import {
   Actions,
+  Badge,
   Button,
   Empty,
   Field,
@@ -65,7 +60,12 @@ const emptyQuestionForm: QuestionFormState = {
   correctIndex: "0",
 };
 
-export function StaffExamsPage() {
+// Na área da empresa: as provas dela (editáveis, só pelo administrador) e os modelos da plataforma (só leitura, com
+// "Duplicar para minha empresa"). Na área da plataforma: os modelos globais, que a equipe Maaxis mantém.
+export function StaffExamsPage({ scope = "company" }: { scope?: TemplateScope }) {
+  const { isCompanyAdmin } = useAuth();
+  const exams = scope === "platform" ? platformExams : companyExams;
+  const canCreate = scope === "platform" || isCompanyAdmin;
   const [items, setItems] = useState<AdminExam.Item[]>([]);
   const [form, setForm] = useState<ExamFormState>(emptyExamForm);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -79,14 +79,14 @@ export function StaffExamsPage() {
   const [questionForm, setQuestionForm] = useState<QuestionFormState>(emptyQuestionForm);
   const [editingQuestionId, setEditingQuestionId] = useState<number | null>(null);
 
-  async function loadExams() {
-    const response = await listExams();
+  const loadExams = useCallback(async () => {
+    const response = await exams.list();
     setItems(response);
-  }
+  }, [exams]);
 
   useEffect(() => {
     void loadExams();
-  }, []);
+  }, [loadExams]);
 
   useEffect(() => {
     setEditingQuestionId(null);
@@ -99,7 +99,7 @@ export function StaffExamsPage() {
 
     async function loadDetail() {
       try {
-        const detail = await getExam(Number(selectedExamId));
+        const detail = await exams.get(Number(selectedExamId));
         setSelectedExam(detail);
       } catch (error) {
         toast.error(getApiErrorMessage(error, "Erro ao carregar prova."));
@@ -107,7 +107,7 @@ export function StaffExamsPage() {
     }
 
     void loadDetail();
-  }, [selectedExamId]);
+  }, [selectedExamId, exams]);
 
   function beginEdit(item: AdminExam.Item) {
     setEditingId(item.id);
@@ -128,10 +128,10 @@ export function StaffExamsPage() {
 
     try {
       if (editingId) {
-        await updateExam(editingId, form);
+        await exams.update(editingId, form);
         toast.success("Prova atualizada.");
       } else {
-        await createExam(form);
+        await exams.create(form);
         toast.success("Prova criada.");
       }
 
@@ -147,7 +147,7 @@ export function StaffExamsPage() {
     setDeletingExam(true);
 
     try {
-      await deleteExam(pendingDeleteExamId);
+      await exams.remove(pendingDeleteExamId);
       toast.success("Prova removida.");
       setSelectedExamId((current) => (current === String(pendingDeleteExamId) ? "" : current));
       setPendingDeleteExamId(null);
@@ -156,6 +156,17 @@ export function StaffExamsPage() {
       toast.error(getApiErrorMessage(error, "Erro ao remover prova."));
     } finally {
       setDeletingExam(false);
+    }
+  }
+
+  async function handleDuplicate(item: AdminExam.Item) {
+    try {
+      const copy = await duplicateExam(item.id);
+      toast.success("Modelo duplicado para a sua empresa. Agora você pode editar a cópia.");
+      await loadExams();
+      setSelectedExamId(String(copy.id));
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Não foi possível duplicar o modelo."));
     }
   }
 
@@ -203,14 +214,14 @@ export function StaffExamsPage() {
 
     try {
       if (editingQuestionId) {
-        await updateExamQuestion(Number(selectedExamId), editingQuestionId, {
+        await exams.updateQuestion(Number(selectedExamId), editingQuestionId, {
           text: questionForm.text,
           question_type: questionForm.question_type,
           alternatives_attributes: alternatives,
         });
         toast.success("Questão atualizada.");
       } else {
-        await createExamQuestion(Number(selectedExamId), {
+        await exams.createQuestion(Number(selectedExamId), {
           text: questionForm.text,
           question_type: questionForm.question_type,
           alternatives_attributes: alternatives,
@@ -218,7 +229,7 @@ export function StaffExamsPage() {
         toast.success("Questão adicionada.");
       }
       resetQuestionForm();
-      const detail = await getExam(Number(selectedExamId));
+      const detail = await exams.get(Number(selectedExamId));
       setSelectedExam(detail);
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Erro ao salvar questão."));
@@ -230,13 +241,13 @@ export function StaffExamsPage() {
     setDeletingQuestion(true);
 
     try {
-      await deleteExamQuestion(Number(selectedExamId), pendingDeleteQuestionId);
+      await exams.removeQuestion(Number(selectedExamId), pendingDeleteQuestionId);
       toast.success("Questão removida.");
       if (editingQuestionId === pendingDeleteQuestionId) {
         resetQuestionForm();
       }
       setPendingDeleteQuestionId(null);
-      const detail = await getExam(Number(selectedExamId));
+      const detail = await exams.get(Number(selectedExamId));
       setSelectedExam(detail);
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Erro ao remover questão."));
@@ -245,15 +256,20 @@ export function StaffExamsPage() {
     }
   }
 
+  const selectedEditable = selectedExam ? canEditTemplate(selectedExam, scope, isCompanyAdmin) : false;
+
   return (
     <Page>
       <Hero>
-        <h2>Testes dinâmicos</h2>
+        <h2>{scope === "platform" ? "Modelos de prova da plataforma" : "Testes dinâmicos"}</h2>
         <Lead>
-          Crie provas, modele questões e alternativas corretas, e use esses modelos ao criar processos seletivos.
+          {scope === "platform"
+            ? "Estes modelos aparecem para todas as empresas, só para leitura. Elas podem duplicar um modelo e editar a cópia."
+            : "Crie provas, modele questões e alternativas corretas, e use esses modelos ao criar processos seletivos. Os modelos Profyla são da plataforma: duplique para editar."}
         </Lead>
       </Hero>
 
+      {canCreate ? (
       <Panel>
         <PanelTitle>{editingId ? "Editar prova" : "Nova prova"}</PanelTitle>
         <form onSubmit={handleExamSubmit}>
@@ -295,6 +311,7 @@ export function StaffExamsPage() {
           </Actions>
         </form>
       </Panel>
+      ) : null}
 
       <Panel>
         <PanelTitle>Provas cadastradas</PanelTitle>
@@ -307,15 +324,25 @@ export function StaffExamsPage() {
                 <ItemTop>
                   <strong>{item.title}</strong>
                   <Actions>
+                    {scope === "company" && isGlobalTemplate(item) ? <Badge tone="neutral">{TEMPLATE_BADGE}</Badge> : null}
                     <Button type="button" onClick={() => setSelectedExamId(String(item.id))}>
                       Visualizar
                     </Button>
-                    <Button type="button" onClick={() => beginEdit(item)}>
-                      Editar
-                    </Button>
-                    <Button type="button" tone="danger" onClick={() => setPendingDeleteExamId(item.id)}>
-                      Excluir
-                    </Button>
+                    {canDuplicateTemplate(scope, isCompanyAdmin) && isGlobalTemplate(item) ? (
+                      <Button type="button" tone="brand" onClick={() => void handleDuplicate(item)}>
+                        Duplicar para minha empresa
+                      </Button>
+                    ) : null}
+                    {canEditTemplate(item, scope, isCompanyAdmin) ? (
+                      <>
+                        <Button type="button" onClick={() => beginEdit(item)}>
+                          Editar
+                        </Button>
+                        <Button type="button" tone="danger" onClick={() => setPendingDeleteExamId(item.id)}>
+                          Excluir
+                        </Button>
+                      </>
+                    ) : null}
                   </Actions>
                 </ItemTop>
                 <Meta>{item.department}</Meta>
@@ -341,6 +368,7 @@ export function StaffExamsPage() {
 
         {selectedExam ? (
           <>
+            {selectedEditable ? (
             <form onSubmit={handleQuestionSubmit}>
               <Grid>
                 <Field>
@@ -417,6 +445,9 @@ export function StaffExamsPage() {
                 ) : null}
               </Actions>
             </form>
+            ) : (
+              <Meta>Modelo da plataforma: só leitura. Duplique para a sua empresa para editar as questões.</Meta>
+            )}
 
             {selectedExam.questions?.length ? (
               <List>
@@ -424,14 +455,16 @@ export function StaffExamsPage() {
                   <Item key={question.id}>
                     <ItemTop>
                       <strong>{question.text}</strong>
-                      <Actions>
-                        <Button type="button" onClick={() => beginEditQuestion(question)}>
-                          Editar
-                        </Button>
-                        <Button type="button" tone="danger" onClick={() => setPendingDeleteQuestionId(question.id)}>
-                          Excluir
-                        </Button>
-                      </Actions>
+                      {selectedEditable ? (
+                        <Actions>
+                          <Button type="button" onClick={() => beginEditQuestion(question)}>
+                            Editar
+                          </Button>
+                          <Button type="button" tone="danger" onClick={() => setPendingDeleteQuestionId(question.id)}>
+                            Excluir
+                          </Button>
+                        </Actions>
+                      ) : null}
                     </ItemTop>
                     {question.alternatives.map((alternative) => (
                       <Meta key={alternative.id}>

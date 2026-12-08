@@ -4,14 +4,10 @@ export namespace AdminRecruiter {
     recruiter_id: number;
     name: string;
     email: string;
-    position: string;
+    position: string | null;
+    active?: boolean;
     photo_url?: string | null;
     created_at?: string;
     updated_at?: string;
-  };
-
-  export type CreateParams = {
-    user_id: number;
-    position: string;
   };
 }

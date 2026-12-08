@@ -1,20 +1,14 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import {
-  createForm,
-  createFormField,
-  deleteForm,
-  deleteFormField,
-  getForm,
-  listForms,
-  updateForm,
-  updateFormField,
-} from "../../services/admin/forms";
+import { companyForms, duplicateForm, platformForms, type TemplateScope } from "../../services/admin/forms";
 import type { AdminForm } from "../../services/admin/forms/dto";
+import { useAuth } from "../../hooks/useAuth";
 import { getApiErrorMessage } from "../../utils/api-error";
+import { canDuplicateTemplate, canEditTemplate, isGlobalTemplate, TEMPLATE_BADGE } from "../../utils/templates";
 import { ConfirmDialog } from "../StaffKit/ConfirmDialog";
 import {
   Actions,
+  Badge,
   Button,
   Empty,
   Field,
@@ -41,7 +35,12 @@ const emptyFieldForm: FieldFormState = { question: "", response_type: "text" };
 
 const RESPONSE_TYPES: AdminForm.Field["response_type"][] = ["text", "string", "number", "boolean", "date"];
 
-export function StaffFormsPage() {
+// Na área da empresa: os modelos dela (editáveis, só pelo administrador) e os da plataforma (só leitura, com "Duplicar
+// para minha empresa"). Na área da plataforma: os modelos globais, que a equipe Maaxis mantém.
+export function StaffFormsPage({ scope = "company" }: { scope?: TemplateScope }) {
+  const { isCompanyAdmin } = useAuth();
+  const forms = scope === "platform" ? platformForms : companyForms;
+  const canCreate = scope === "platform" || isCompanyAdmin;
   const [items, setItems] = useState<AdminForm.Item[]>([]);
   const [form, setForm] = useState<FormFormState>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -55,14 +54,14 @@ export function StaffFormsPage() {
   const [pendingDeleteFieldId, setPendingDeleteFieldId] = useState<number | null>(null);
   const [deletingField, setDeletingField] = useState(false);
 
-  async function loadForms() {
-    const response = await listForms();
+  const loadForms = useCallback(async () => {
+    const response = await forms.list();
     setItems(response);
-  }
+  }, [forms]);
 
   useEffect(() => {
     void loadForms();
-  }, []);
+  }, [loadForms]);
 
   useEffect(() => {
     setEditingFieldId(null);
@@ -75,7 +74,7 @@ export function StaffFormsPage() {
 
     async function loadDetail() {
       try {
-        const detail = await getForm(Number(selectedFormId));
+        const detail = await forms.get(Number(selectedFormId));
         setSelectedForm(detail);
       } catch (error) {
         toast.error(getApiErrorMessage(error, "Erro ao carregar formulário."));
@@ -83,7 +82,7 @@ export function StaffFormsPage() {
     }
 
     void loadDetail();
-  }, [selectedFormId]);
+  }, [selectedFormId, forms]);
 
   function beginEdit(item: AdminForm.Item) {
     setEditingId(item.id);
@@ -100,10 +99,10 @@ export function StaffFormsPage() {
 
     try {
       if (editingId) {
-        await updateForm(editingId, form);
+        await forms.update(editingId, form);
         toast.success("Formulário atualizado.");
       } else {
-        await createForm(form);
+        await forms.create(form);
         toast.success("Formulário criado.");
       }
       resetForm();
@@ -118,7 +117,7 @@ export function StaffFormsPage() {
     setDeletingForm(true);
 
     try {
-      await deleteForm(pendingDeleteFormId);
+      await forms.remove(pendingDeleteFormId);
       toast.success("Formulário removido.");
       setSelectedFormId((current) => (current === String(pendingDeleteFormId) ? "" : current));
       setPendingDeleteFormId(null);
@@ -127,6 +126,17 @@ export function StaffFormsPage() {
       toast.error(getApiErrorMessage(error, "Erro ao remover formulário."));
     } finally {
       setDeletingForm(false);
+    }
+  }
+
+  async function handleDuplicate(item: AdminForm.Item) {
+    try {
+      const copy = await duplicateForm(item.id);
+      toast.success("Modelo duplicado para a sua empresa. Agora você pode editar a cópia.");
+      await loadForms();
+      setSelectedFormId(String(copy.id));
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Não foi possível duplicar o modelo."));
     }
   }
 
@@ -141,7 +151,7 @@ export function StaffFormsPage() {
   }
 
   async function refreshSelectedForm() {
-    const detail = await getForm(Number(selectedFormId));
+    const detail = await forms.get(Number(selectedFormId));
     setSelectedForm(detail);
   }
 
@@ -155,10 +165,10 @@ export function StaffFormsPage() {
 
     try {
       if (editingFieldId) {
-        await updateFormField(Number(selectedFormId), editingFieldId, fieldForm);
+        await forms.updateField(Number(selectedFormId), editingFieldId, fieldForm);
         toast.success("Pergunta atualizada.");
       } else {
-        await createFormField(Number(selectedFormId), fieldForm);
+        await forms.createField(Number(selectedFormId), fieldForm);
         toast.success("Pergunta adicionada.");
       }
       resetFieldForm();
@@ -173,7 +183,7 @@ export function StaffFormsPage() {
     setDeletingField(true);
 
     try {
-      await deleteFormField(Number(selectedFormId), pendingDeleteFieldId);
+      await forms.removeField(Number(selectedFormId), pendingDeleteFieldId);
       toast.success("Pergunta removida.");
       if (editingFieldId === pendingDeleteFieldId) resetFieldForm();
       setPendingDeleteFieldId(null);
@@ -185,15 +195,21 @@ export function StaffFormsPage() {
     }
   }
 
+  const questions = selectedForm ? (selectedForm.questions ?? selectedForm.fields ?? []) : [];
+  const selectedEditable = selectedForm ? canEditTemplate(selectedForm, scope, isCompanyAdmin) : false;
+
   return (
     <Page>
       <Hero>
-        <h2>Formulários dinâmicos</h2>
+        <h2>{scope === "platform" ? "Modelos de formulário da plataforma" : "Formulários dinâmicos"}</h2>
         <Lead>
-          Crie formulários de triagem com perguntas personalizadas e use esses modelos ao criar processos seletivos.
+          {scope === "platform"
+            ? "Estes modelos aparecem para todas as empresas, só para leitura. Elas podem duplicar um modelo e editar a cópia."
+            : "Crie formulários de triagem com perguntas personalizadas e use esses modelos ao criar processos seletivos. Os modelos Profyla são da plataforma: duplique para editar."}
         </Lead>
       </Hero>
 
+      {canCreate ? (
       <Panel>
         <PanelTitle>{editingId ? "Editar formulário" : "Novo formulário"}</PanelTitle>
         <form onSubmit={handleFormSubmit}>
@@ -217,6 +233,7 @@ export function StaffFormsPage() {
           </Actions>
         </form>
       </Panel>
+      ) : null}
 
       <Panel>
         <PanelTitle>Formulários cadastrados</PanelTitle>
@@ -229,9 +246,17 @@ export function StaffFormsPage() {
                 <ItemTop>
                   <strong>{item.title}</strong>
                   <Actions>
+                    {scope === "company" && isGlobalTemplate(item) ? <Badge tone="neutral">{TEMPLATE_BADGE}</Badge> : null}
                     <Button type="button" onClick={() => setSelectedFormId(String(item.id))}>Visualizar</Button>
-                    <Button type="button" onClick={() => beginEdit(item)}>Editar</Button>
-                    <Button type="button" tone="danger" onClick={() => setPendingDeleteFormId(item.id)}>Excluir</Button>
+                    {canDuplicateTemplate(scope, isCompanyAdmin) && isGlobalTemplate(item) ? (
+                      <Button type="button" tone="brand" onClick={() => void handleDuplicate(item)}>Duplicar para minha empresa</Button>
+                    ) : null}
+                    {canEditTemplate(item, scope, isCompanyAdmin) ? (
+                      <>
+                        <Button type="button" onClick={() => beginEdit(item)}>Editar</Button>
+                        <Button type="button" tone="danger" onClick={() => setPendingDeleteFormId(item.id)}>Excluir</Button>
+                      </>
+                    ) : null}
                   </Actions>
                 </ItemTop>
                 <Meta>{item.department}</Meta>
@@ -255,6 +280,7 @@ export function StaffFormsPage() {
 
         {selectedForm ? (
           <>
+            {selectedEditable ? (
             <form onSubmit={handleFieldSubmit}>
               <Grid>
                 <Field>
@@ -286,17 +312,22 @@ export function StaffFormsPage() {
                 ) : null}
               </Actions>
             </form>
+            ) : (
+              <Meta>Modelo da plataforma: só leitura. Duplique para a sua empresa para editar as perguntas.</Meta>
+            )}
 
-            {selectedForm.fields?.length ? (
+            {questions.length ? (
               <List>
-                {selectedForm.fields.map((field) => (
+                {questions.map((field) => (
                   <Item key={field.id}>
                     <ItemTop>
                       <strong>{field.question}</strong>
-                      <Actions>
-                        <Button type="button" onClick={() => beginEditField(field)}>Editar</Button>
-                        <Button type="button" tone="danger" onClick={() => setPendingDeleteFieldId(field.id)}>Excluir</Button>
-                      </Actions>
+                      {selectedEditable ? (
+                        <Actions>
+                          <Button type="button" onClick={() => beginEditField(field)}>Editar</Button>
+                          <Button type="button" tone="danger" onClick={() => setPendingDeleteFieldId(field.id)}>Excluir</Button>
+                        </Actions>
+                      ) : null}
                     </ItemTop>
                     <Meta>Tipo: {field.response_type}</Meta>
                   </Item>

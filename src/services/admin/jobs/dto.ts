@@ -1,7 +1,6 @@
 export namespace AdminJob {
   export type Item = {
     id: number;
-    company_id: number;
     title: string;
     description?: string;
     requirements?: string;
@@ -22,7 +21,6 @@ export namespace AdminJob {
   export type JobRequirement = { id: number; title: string; required: boolean };
 
   export type UpsertParams = {
-    company_id: number;
     title: string;
     description: string;
     requirements: string;
