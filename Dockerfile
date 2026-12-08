@@ -9,11 +9,18 @@ RUN npm ci
 
 COPY . .
 # The API address is baked into the bundle at build time:
-#   docker build --build-arg VITE_BASE_URL=https://api.your-domain.com -t profyla-front .
+#   docker build --build-arg VITE_BASE_URL=https://api.your-domain.com \
+#     --build-arg VITE_MAAXIS_ISSUER=https://id.your-domain.com/oidc \
+#     --build-arg VITE_MAAXIS_PORTAL_URL=https://conta.your-domain.com -t profyla-front .
+# Login único Maaxis: endereço do Core (issuer), identificador do app e portal "Minha conta Maaxis".
 ARG VITE_BASE_URL
-ARG VITE_API_KEY=""
+ARG VITE_MAAXIS_ISSUER
+ARG VITE_MAAXIS_CLIENT_ID=profyla-web
+ARG VITE_MAAXIS_PORTAL_URL=""
 ENV VITE_BASE_URL=$VITE_BASE_URL \
-    VITE_API_KEY=$VITE_API_KEY
+    VITE_MAAXIS_ISSUER=$VITE_MAAXIS_ISSUER \
+    VITE_MAAXIS_CLIENT_ID=$VITE_MAAXIS_CLIENT_ID \
+    VITE_MAAXIS_PORTAL_URL=$VITE_MAAXIS_PORTAL_URL
 RUN npm run build
 
 # --- Serve it with nginx -----------------------------------------------------

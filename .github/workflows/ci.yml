@@ -22,3 +22,6 @@ jobs:
       - run: npm run build
         env:
           VITE_BASE_URL: https://api.example.test
+          VITE_MAAXIS_ISSUER: https://id.example.test/oidc
+          VITE_MAAXIS_CLIENT_ID: profyla-web
+          VITE_MAAXIS_PORTAL_URL: https://conta.example.test
