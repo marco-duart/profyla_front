@@ -1,6 +1,7 @@
 import { type PropsWithChildren } from "react";
 import { Link } from "react-router-dom";
 import logo from "../../assets/icon-192.png";
+import { areaHome } from "../../auth/areas";
 import { useAuth } from "../../hooks/useAuth";
 import { styled } from "../../theme/stitches";
 import { LegalLinks } from "../LegalLinks";
@@ -30,9 +31,21 @@ const NavLink = styled(Link, {
   variants: { brand: { true: { backgroundColor: "$brand", borderColor: "$brandStrong" } } },
 });
 
+const NavButton = styled("button", {
+  padding: "$2 $4",
+  border: "1px solid $border",
+  borderRadius: "$md",
+  backgroundColor: "transparent",
+  color: "$text",
+  fontWeight: "$bold",
+  fontSize: "$sm",
+  cursor: "pointer",
+  variants: { brand: { true: { backgroundColor: "$brand", borderColor: "$brandStrong" } } },
+});
+
 // Frame of the public (logged-out) pages: careers list, job and company pages.
 export function PublicLayout({ children }: PropsWithChildren) {
-  const { user } = useAuth();
+  const { user, roles, login, signup } = useAuth();
 
   return (
     <Shell>
@@ -42,11 +55,11 @@ export function PublicLayout({ children }: PropsWithChildren) {
         </Brand>
         <Actions aria-label="Conta">
           {user ? (
-            <NavLink to={user.role === "user" ? "/candidate/home" : "/staff/home"} brand>Minha área</NavLink>
+            <NavLink to={roles.length === 1 ? areaHome(roles[0]) : "/escolher"} brand>Minha área</NavLink>
           ) : (
             <>
-              <NavLink to="/login">Entrar</NavLink>
-              <NavLink to="/cadastro" brand>Criar conta</NavLink>
+              <NavButton type="button" onClick={() => void login("/vagas")}>Entrar</NavButton>
+              <NavButton type="button" brand onClick={() => void signup("/vagas")}>Criar conta grátis</NavButton>
             </>
           )}
         </Actions>

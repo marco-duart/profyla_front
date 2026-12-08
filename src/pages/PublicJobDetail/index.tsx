@@ -15,7 +15,7 @@ import { Badge, Button, Empty, Hero, Lead, Meta, Page, Panel, PanelTitle, Review
 export function PublicJobDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, login, signup } = useAuth();
   const [job, setJob] = useState<PublicJobs.Detail | null>(null);
   const [notFound, setNotFound] = useState(false);
   usePageMeta(job ? `${job.title} - ${job.company.name}` : undefined, job?.excerpt);
@@ -30,7 +30,8 @@ export function PublicJobDetailPage() {
   function apply() {
     const target = `/candidate/opportunities/${id}`;
     // Logged-out visitors go through login/sign up and come back to this vacancy.
-    navigate(user?.role === "user" ? target : `/login?redirect=${encodeURIComponent(target)}`);
+    if (user) navigate(target);
+    else void login(target);
   }
 
   const back = <Button as={Link} to="/vagas"><FiArrowLeft /> Todas as vagas</Button>;
@@ -68,7 +69,12 @@ export function PublicJobDetailPage() {
         ) : null}
 
         <Button type="button" tone="brand" onClick={apply}>Candidatar-se a esta vaga</Button>
-        {!user ? <Meta>Você será levado(a) para entrar ou criar sua conta e depois volta para esta vaga.</Meta> : null}
+        {!user ? (
+          <>
+            <Button type="button" onClick={() => void signup(`/candidate/opportunities/${id}`)}>Criar conta grátis</Button>
+            <Meta>Você será levado(a) para entrar ou criar sua conta e depois volta para esta vaga.</Meta>
+          </>
+        ) : null}
       </Page>
     </PublicLayout>
   );

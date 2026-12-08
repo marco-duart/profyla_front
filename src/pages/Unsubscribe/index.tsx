@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import logo from "../../assets/logo-512.png";
 import { unsubscribeFromEmails } from "../../services/account";
 import type { EmailPreferences } from "../../services/account/dto";
 import { getApiErrorMessage } from "../../utils/api-error";
-import { Logo, Notice, Page, Panel, SubmitButton, SwitchRow } from "../Login/styles";
+import { ActionButton, ActionLink, Actions, Body, Logo, Note, Page, Panel } from "../../components/AuthCard/styles";
 
 const CATEGORY_LABELS: Record<EmailPreferences.Category, string> = {
   opportunities: "e-mails de novas oportunidades",
@@ -43,27 +43,33 @@ export function UnsubscribePage() {
     <Page>
       <Panel>
         <Logo src={logo} alt="Profyla" />
-        {!token || !isCategory(category) ? (
-          <Notice>
-            <strong>Link inválido.</strong> Use o link que veio no final do e-mail, ou ajuste suas preferências na área de conta.
-          </Notice>
-        ) : done ? (
-          <Notice>
-            <strong>Pronto!</strong> Você não receberá mais {CATEGORY_LABELS[category]}. Se mudar de ideia, reative em
-            Conta &gt; Preferências de e-mail.
-          </Notice>
-        ) : (
-          <>
-            <Notice>
-              Deseja deixar de receber <strong>{CATEGORY_LABELS[category]}</strong> do Profyla? E-mails importantes da sua
-              conta (acesso, senha, andamento de processos) continuam sendo enviados.
-            </Notice>
-            <SubmitButton type="button" onClick={() => void handleConfirm()} disabled={sending}>
-              {sending ? "Aguarde..." : "Confirmar descadastro"}
-            </SubmitButton>
-          </>
-        )}
-        <SwitchRow><Link to="/login">Ir para o login</Link></SwitchRow>
+        <Body>
+          {!token || !isCategory(category) ? (
+            <Note>
+              <strong>Link inválido.</strong> Use o link que veio no final do e-mail, ou ajuste suas preferências na área de conta.
+            </Note>
+          ) : done ? (
+            <Note>
+              <strong>Pronto!</strong> Você não receberá mais {CATEGORY_LABELS[category]}. Se mudar de ideia, reative em
+              Conta &gt; Preferências de e-mail.
+            </Note>
+          ) : (
+            <>
+              <Note>
+                Deseja deixar de receber <strong>{CATEGORY_LABELS[category]}</strong> do Profyla? E-mails importantes da sua
+                conta (acesso, andamento de processos) continuam sendo enviados.
+              </Note>
+              <Actions>
+                <ActionButton type="button" onClick={() => void handleConfirm()} disabled={sending}>
+                  {sending ? "Aguarde..." : "Confirmar descadastro"}
+                </ActionButton>
+              </Actions>
+            </>
+          )}
+          <Actions>
+            <ActionLink href="/">Ir para o Profyla</ActionLink>
+          </Actions>
+        </Body>
       </Panel>
     </Page>
   );

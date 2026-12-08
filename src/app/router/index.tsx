@@ -1,8 +1,12 @@
-import { type PropsWithChildren, type ReactElement } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { LoginPage } from "../../pages/Login";
+import { type PropsWithChildren } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { CandidateShell } from "../../components/CandidateShell";
 import { StaffShell } from "../../components/StaffShell";
+import { PlatformShell } from "../../components/PlatformShell";
+import { RequireArea } from "../../components/RequireArea";
+import { Splash } from "../../components/AuthCard";
+import { NotFound } from "../../components/NotFound";
+import { useAuth } from "../../hooks/useAuth";
 import { CandidateDashboardPage } from "../../pages/CandidateDashboard";
 import { CandidateApplicationsPage } from "../../pages/CandidateApplications";
 import { CandidateApplicationDetailPage } from "../../pages/CandidateApplicationDetail";
@@ -13,8 +17,10 @@ import { CandidateOpportunitiesPage } from "../../pages/CandidateOpportunities";
 import { CandidateAssessmentsPage } from "../../pages/CandidateAssessments";
 import { CandidateDiscAssessmentPage } from "../../pages/CandidateDiscAssessment";
 import { CandidateEneagramaAssessmentPage } from "../../pages/CandidateEneagramaAssessment";
+import { CandidateOpportunityDetailPage } from "../../pages/CandidateOpportunityDetail";
 import { StaffHomePage } from "../../pages/StaffHome";
-import { StaffCompaniesPage } from "../../pages/StaffCompanies";
+import { StaffCompanyPage } from "../../pages/StaffCompany";
+import { StaffTeamPage } from "../../pages/StaffTeam";
 import { StaffJobsPage } from "../../pages/StaffJobs";
 import { StaffExamsPage } from "../../pages/StaffExams";
 import { StaffFormsPage } from "../../pages/StaffForms";
@@ -22,94 +28,79 @@ import { StaffInterviewsPage } from "../../pages/StaffInterviews";
 import { StaffHiringsPage } from "../../pages/StaffHirings";
 import { StaffKanbanPage } from "../../pages/StaffKanban";
 import { StaffAccountPage } from "../../pages/StaffAccount";
-import { StaffUsersPage } from "../../pages/StaffUsers";
 import { StaffAuditLogsPage } from "../../pages/StaffAuditLogs";
-import { CandidateOpportunityDetailPage } from "../../pages/CandidateOpportunityDetail";
 import { StaffComparePage } from "../../pages/StaffCompare";
 import { StaffMetricsPage } from "../../pages/StaffMetrics";
+import { StaffCandidateDetailPage } from "../../pages/StaffCandidateDetail";
+import { StaffCandidatesPage } from "../../pages/StaffCandidates";
+import { PlatformHomePage } from "../../pages/PlatformHome";
+import { PlatformUsersPage } from "../../pages/PlatformUsers";
+import { PlatformCatalogPage } from "../../pages/PlatformCatalog";
 import { PublicCompanyJobsPage } from "../../pages/PublicCompanyJobs";
 import { PublicJobDetailPage } from "../../pages/PublicJobDetail";
 import { PublicJobsPage } from "../../pages/PublicJobs";
 import { UnsubscribePage } from "../../pages/Unsubscribe";
-import { StaffCandidateDetailPage } from "../../pages/StaffCandidateDetail";
-import { StaffCandidatesPage } from "../../pages/StaffCandidates";
-import { ConsentGate } from "../../components/ConsentGate";
-import { NotFound } from "../../components/NotFound";
-import { EmailConfirmedPage } from "../../pages/EmailConfirmed";
-import { ForgotPasswordPage } from "../../pages/ForgotPassword";
-import { ResetPasswordPage } from "../../pages/ResetPassword";
 import { LegalDocumentPage } from "../../pages/LegalDocument";
 import { AccountDeletionPage } from "../../pages/AccountDeletion";
 import { NovidadesPage } from "../../pages/Novidades";
-import { RegisterPage } from "../../pages/Register";
-import { useAuth } from "../../hooks/useAuth";
+import { CallbackPage } from "../../pages/Auth/CallbackPage";
+import { ChooseAreaPage } from "../../pages/Auth/ChooseAreaPage";
+import { CreateCompanyForm } from "../../pages/Auth/CreateCompanyForm";
+import { EntryPage } from "../../pages/Auth/EntryPage";
+import { HomeRedirect } from "../../pages/Auth/HomeRedirect";
 
-type ProtectedRouteProps = {
-  children: ReactElement;
-  allowedRoles?: Array<"user" | "admin" | "ti">;
-};
-
-function getDefaultRouteForRole(role?: "user" | "admin" | "ti"): string {
-  if (role === "user") {
-    return "/candidate/home";
-  }
-
-  if (role === "admin" || role === "ti") {
-    return "/staff/home";
-  }
-
-  return "/login";
+// Inside an already-protected shell: only the company administrator may open this page.
+function AdminOnly({ children }: PropsWithChildren) {
+  const { isCompanyAdmin } = useAuth();
+  return isCompanyAdmin ? <>{children}</> : <Navigate to="/staff/home" replace />;
 }
 
-function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return null;
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to={getDefaultRouteForRole(user.role)} replace />;
-  }
-
-  return <ConsentGate>{children}</ConsentGate>;
+// `/`: quem já entrou vai para a sua área; quem não entrou vê a tela de entrada.
+function RootRedirect() {
+  const { status } = useAuth();
+  if (status === "loading") return <Splash />;
+  if (status === "signedIn") return <HomeRedirect />;
+  return <Navigate to="/entrar" replace />;
 }
 
-// Inside an already-protected shell: only the TI role may open this page.
-function TiOnly({ children }: PropsWithChildren) {
-  const { user } = useAuth();
-  return user?.role === "ti" ? <>{children}</> : <Navigate to="/staff/home" replace />;
+function NewCompanyPage() {
+  const navigate = useNavigate();
+  return <CreateCompanyForm onBack={() => navigate(-1)} />;
 }
 
 export function AppRouter() {
-  const { user } = useAuth();
-
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/confirmado" element={<EmailConfirmedPage />} />
-        <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
+        <Route path="/" element={<RootRedirect />} />
+        <Route path="/auth/callback" element={<CallbackPage />} />
+        <Route path="/entrar" element={<EntryPage />} />
+        <Route path="/escolher" element={<ChooseAreaPage />} />
+        <Route
+          path="/empresa/nova"
+          element={
+            <RequireArea area="account">
+              <NewCompanyPage />
+            </RequireArea>
+          }
+        />
+        {/* Endereços antigos (e-mails e favoritos): não há mais tela de senha, a entrada é a da conta Maaxis. */}
+        <Route path="/login" element={<Navigate to="/entrar" replace />} />
+        <Route path="/cadastro" element={<Navigate to="/entrar" replace />} />
         <Route path="/descadastro" element={<UnsubscribePage />} />
         <Route path="/vagas" element={<PublicJobsPage />} />
         <Route path="/vagas/:id" element={<PublicJobDetailPage />} />
         <Route path="/empresas/:id/vagas" element={<PublicCompanyJobsPage />} />
-        <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
-        <Route path="/cadastro" element={<RegisterPage />} />
-        <Route path="/termos" element={<LegalDocumentPage kind="terms" />} />
         <Route path="/privacidade" element={<LegalDocumentPage kind="privacy" />} />
         <Route path="/aviso-testes" element={<LegalDocumentPage kind="assessment_notice" />} />
+        <Route path="/banco-de-talentos" element={<LegalDocumentPage kind="talent_pool" />} />
         <Route path="/exclusao-de-conta" element={<AccountDeletionPage />} />
         <Route
           path="/candidate"
           element={
-            <ProtectedRoute allowedRoles={["user"]}>
+            <RequireArea area="candidate">
               <CandidateShell />
-            </ProtectedRoute>
+            </RequireArea>
           }
         >
           <Route path="home" element={<CandidateDashboardPage />} />
@@ -130,13 +121,21 @@ export function AppRouter() {
         <Route
           path="/staff"
           element={
-            <ProtectedRoute allowedRoles={["admin", "ti"]}>
+            <RequireArea area="company">
               <StaffShell />
-            </ProtectedRoute>
+            </RequireArea>
           }
         >
           <Route path="home" element={<StaffHomePage />} />
-          <Route path="companies" element={<StaffCompaniesPage />} />
+          <Route path="company" element={<StaffCompanyPage />} />
+          <Route
+            path="team"
+            element={
+              <AdminOnly>
+                <StaffTeamPage />
+              </AdminOnly>
+            }
+          />
           <Route path="jobs" element={<StaffJobsPage />} />
           <Route path="hirings" element={<StaffHiringsPage />} />
           <Route path="exams" element={<StaffExamsPage />} />
@@ -144,13 +143,12 @@ export function AppRouter() {
           <Route path="interviews" element={<StaffInterviewsPage />} />
           <Route path="kanban" element={<StaffKanbanPage />} />
           <Route path="metrics" element={<StaffMetricsPage />} />
-          <Route path="users" element={<StaffUsersPage />} />
           <Route
             path="audit"
             element={
-              <TiOnly>
+              <AdminOnly>
                 <StaffAuditLogsPage />
-              </TiOnly>
+              </AdminOnly>
             }
           />
           <Route path="candidates" element={<StaffCandidatesPage />} />
@@ -161,7 +159,23 @@ export function AppRouter() {
           <Route index element={<Navigate to="home" replace />} />
           <Route path="*" element={<NotFound homePath="/staff/home" homeLabel="Voltar ao painel" />} />
         </Route>
-        <Route path="*" element={<Navigate to={getDefaultRouteForRole(user?.role)} replace />} />
+        <Route
+          path="/platform"
+          element={
+            <RequireArea area="platform">
+              <PlatformShell />
+            </RequireArea>
+          }
+        >
+          <Route path="home" element={<PlatformHomePage />} />
+          <Route path="users" element={<PlatformUsersPage />} />
+          <Route path="catalog" element={<PlatformCatalogPage />} />
+          <Route path="forms" element={<StaffFormsPage scope="platform" />} />
+          <Route path="exams" element={<StaffExamsPage scope="platform" />} />
+          <Route index element={<Navigate to="home" replace />} />
+          <Route path="*" element={<NotFound homePath="/platform/home" homeLabel="Voltar ao painel" />} />
+        </Route>
+        <Route path="*" element={<RootRedirect />} />
       </Routes>
     </BrowserRouter>
   );
