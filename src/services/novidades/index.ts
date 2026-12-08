@@ -1,4 +1,6 @@
-import api, { getStoredAuthHeaders } from "../../configs/api";
+import { areaOfPath } from "../../auth/areas";
+import { authStore } from "../../auth/instance";
+import api from "../../configs/api";
 import {
   createNovidadesTracker,
   NOVIDADES_STALE_TIME_MS,
@@ -10,9 +12,13 @@ import {
 // Placements do sistema "profyla" no Painel de Controle (db/seeds/001_catalog.sql do painel).
 export type NovidadesPlacement = "web.dashboard" | "web.novidades";
 
-// O feed muda por tipo de conta (candidato x equipe): a chave do cache leva o usuário logado.
+// O feed muda por pessoa e, na área da empresa, por empresa (o público do aviso depende dela): a chave do cache leva os dois.
 const cache = new Map<string, { at: number; items: Novidade[] }>();
-const cacheKey = (placement: NovidadesPlacement) => `${getStoredAuthHeaders()?.uid ?? "anon"}|${placement}`;
+function cacheKey(placement: NovidadesPlacement, pathname = window.location.pathname): string {
+  const { me, currentOrgId } = authStore.get();
+  const org = areaOfPath(pathname) === "company" ? (currentOrgId ?? "-") : "-";
+  return `${me?.user.coreUserId ?? "anon"}|${org}|${placement}`;
+}
 
 const tracker = createNovidadesTracker((events: NovidadeEvent[]) => {
   void api.post("/api/novidades/events", { events }).catch(() => undefined);

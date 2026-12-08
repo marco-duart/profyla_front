@@ -1,22 +1,28 @@
-import api, { clearStoredAuthHeaders, setStoredAuthHeaders } from "../../configs/api";
+import { authStore } from "../../auth/instance";
+import api from "../../configs/api";
+import { companyFixture, meFixture } from "../../test/fixtures";
 import { novidadesService } from "./index";
 
 const get = vi.spyOn(api, "get");
 const post = vi.spyOn(api, "post");
 const item = { id: "0192f0a1-7c1e-7b8a-9a51-3f1f0f6a2b10", slug: "promo-dita", kind: "SYSTEM_PROMO", title: "Atenda no WhatsApp com o Dita" };
 
-const signIn = (uid: string) => setStoredAuthHeaders({ accessToken: "t", client: "c", uid, tokenType: "Bearer" });
+const user = (coreUserId: string) => ({ ...meFixture().user, coreUserId });
+const signIn = (coreUserId: string, orgId = "org-1") =>
+  authStore.setMe(meFixture({ user: user(coreUserId), companies: [companyFixture({ coreOrgId: orgId })] }));
+const at = (pathname: string) => Object.defineProperty(window, "location", { value: { pathname }, configurable: true });
 
 describe("novidadesService", () => {
   beforeEach(() => {
     get.mockReset();
     post.mockReset();
     post.mockResolvedValue({ data: null });
-    clearStoredAuthHeaders();
+    authStore.setStatus("signedOut");
+    at("/candidate/home");
   });
 
   it("pede o placement ao backend do Profyla e guarda por 5 minutos", async () => {
-    signIn("ana@exemplo.com");
+    signIn("user-ana");
     get.mockResolvedValue({ data: { data: [item], placement: "web.dashboard" } });
 
     const first = await novidadesService.list("web.dashboard");
@@ -31,16 +37,28 @@ describe("novidadesService", () => {
   it("o cache não passa de um usuário para outro (candidato x equipe veem feeds diferentes)", async () => {
     get.mockResolvedValueOnce({ data: { data: [item] } }).mockResolvedValueOnce({ data: { data: [] } });
 
-    signIn("candidata@profyla.com");
+    signIn("user-candidata");
     expect(await novidadesService.list("web.novidades")).toHaveLength(1);
-    signIn("recrutadora@profyla.com");
+    signIn("user-recrutadora");
     expect(await novidadesService.list("web.novidades")).toHaveLength(0);
 
     expect(get).toHaveBeenCalledTimes(2);
   });
 
+  it("na área da empresa, trocar de empresa busca de novo (o público do aviso muda)", async () => {
+    at("/staff/home");
+    get.mockResolvedValueOnce({ data: { data: [item] } }).mockResolvedValueOnce({ data: { data: [] } });
+
+    signIn("user-gestora", "org-1");
+    expect(await novidadesService.list("web.dashboard")).toHaveLength(1);
+    signIn("user-gestora", "org-2");
+    expect(await novidadesService.list("web.dashboard")).toHaveLength(0);
+
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it("erro do backend vira lista vazia, sem lançar", async () => {
-    signIn("falha@exemplo.com");
+    signIn("user-falha");
     get.mockRejectedValue(new Error("500"));
 
     await expect(novidadesService.list("web.dashboard")).resolves.toEqual([]);

@@ -5,11 +5,46 @@ import { AuthContext } from "../contexts/AuthContext";
 
 type AuthValue = Parameters<typeof AuthContext.Provider>[0]["value"];
 
-export const guestAuth = (overrides: Partial<AuthValue> = {}): AuthValue => ({
+const base: AuthValue = {
+  status: "signedOut",
   user: null,
-  loading: false,
-  signInWithEmail: vi.fn(),
-  signOutSession: vi.fn(),
+  me: null,
+  companies: [],
+  pendingActivation: [],
+  currentCompany: null,
+  orgProblem: null,
+  companyFlow: null,
+  banned: null,
+  roles: [],
+  isCompanyAdmin: false,
+  isPlatformAdmin: false,
+  portalUrl: "https://conta.maaxis.test",
+  login: vi.fn(),
+  signup: vi.fn(),
+  logout: vi.fn(),
+  selectCompany: vi.fn(),
+  refresh: vi.fn(),
+  retry: vi.fn(),
+};
+
+/** Visitante (sem login). */
+export const guestAuth = (overrides: Partial<AuthValue> = {}): AuthValue => ({ ...base, ...overrides });
+
+/** Pessoa logada; passe `overrides` para empresa, papéis etc. */
+export const signedInAuth = (overrides: Partial<AuthValue> = {}): AuthValue => ({
+  ...base,
+  status: "signedIn",
+  user: {
+    id: 1,
+    coreUserId: "core-user-1",
+    name: "Ana Souza",
+    email: "ana@exemplo.com",
+    phone: null,
+    avatarUrl: null,
+    cpf: null,
+    banned: false,
+  },
+  roles: ["candidate"],
   ...overrides,
 });
 
