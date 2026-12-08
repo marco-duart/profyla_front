@@ -1,5 +1,6 @@
 import { PageSkeleton } from "../../components/PageSkeleton";
-import { currencyToDecimal, formatCurrency, maskCurrency, maskPhone, onlyDigits } from "../../utils/masks";
+import { useAuth } from "../../hooks/useAuth";
+import { currencyToDecimal, formatCurrency, isValidCpf, maskCpf, maskCurrency, maskPhone, onlyDigits } from "../../utils/masks";
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
@@ -448,6 +449,10 @@ function CurriculumView({ curriculum, onEdit, onCurriculumChange, onImport, impo
 }
 
 export function CandidateCurriculumPage() {
+  const { user, refresh } = useAuth();
+  // A conta Maaxis não traz CPF: o Profyla pede uma vez, nos primeiros dados, e guarda no perfil do candidato.
+  const [cpf, setCpf] = useState("");
+  const askCpf = !user?.cpf;
   const [curriculum, setCurriculum] = useState<CurriculumData.Response | null>(null);
   const [mode, setMode] = useState<"view" | "edit">("edit");
   const modeInitialized = useRef(false);
@@ -594,10 +599,16 @@ export function CandidateCurriculumPage() {
     }
 
     const firstSave = !curriculum?.candidate_profile;
+    const sendCpf = askCpf && onlyDigits(cpf) !== "";
+    if (sendCpf && !isValidCpf(cpf)) {
+      toast.error("Esse CPF não parece certo. Confira os números.");
+      return;
+    }
     setSaving(true);
     try {
       await createCandidateProfile({
         ...profile,
+        ...(sendCpf ? { cpf: onlyDigits(cpf) } : {}),
         phone_number1: onlyDigits(profile.phone_number1),
         phone_number2: onlyDigits(profile.phone_number2),
         employee: profile.employee,
@@ -610,6 +621,7 @@ export function CandidateCurriculumPage() {
         number_of_children: profile.number_of_children,
       });
       toast.success("Dados salvos.");
+      if (sendCpf) void refresh();
       if (firstSave) {
         setShowImportInvite(true);
         await loadCurriculum();
@@ -794,7 +806,14 @@ export function CandidateCurriculumPage() {
                 Celular secundário (opcional)
                 <KitInput type="tel" inputMode="tel" autoComplete="tel" value={profile.phone_number2} onChange={(e) => setProfile((p) => ({ ...p, phone_number2: maskPhone(e.target.value) }))} placeholder="(11) 90000-0000" />
               </Field>
+              {askCpf ? (
+                <Field>
+                  CPF (opcional)
+                  <KitInput inputMode="numeric" autoComplete="off" value={cpf} onChange={(e) => setCpf(maskCpf(e.target.value))} placeholder="000.000.000-00" />
+                </Field>
+              ) : null}
             </Grid>
+            {askCpf ? <FieldNote>O CPF fica guardado no seu perfil de candidato e ajuda as empresas a conferir seus dados. Você só informa uma vez.</FieldNote> : null}
           </>
         ) : null}
 

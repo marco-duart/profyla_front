@@ -1,8 +1,7 @@
 import { NotificationBell } from "../NotificationBell";
 import { Avatar } from "../Avatar";
 import { useAccountPhoto } from "../../hooks/useAccountPhoto";
-import { Outlet, useNavigate } from "react-router-dom";
-import toast from "react-hot-toast";
+import { Outlet } from "react-router-dom";
 import {
   FiClipboard,
   FiCompass,
@@ -14,6 +13,8 @@ import {
 import icon from "../../assets/icon-192.png";
 import { LegalLinks } from "../LegalLinks";
 import { useAuth } from "../../hooks/useAuth";
+import { useRememberArea } from "../../hooks/useRememberArea";
+import { hasCompanyArea } from "../../auth/areas";
 import {
   ActionButton,
   BottomActions,
@@ -37,14 +38,15 @@ import {
 } from "./styles";
 
 export function CandidateShell() {
-  const navigate = useNavigate();
-  const { user, signOutSession } = useAuth();
+  const { user, me, portalUrl, isPlatformAdmin, logout } = useAuth();
   const photoUrl = useAccountPhoto();
+  useRememberArea("candidate");
 
-  async function handleSignOut(): Promise<void> {
-    await signOutSession();
-    toast.success("Sessão encerrada.");
-    navigate("/login", { replace: true });
+  const hasCompanies = me ? me.companies.length > 0 : false;
+  const canContract = me ? hasCompanyArea(me) : false;
+
+  function handleSignOut(): void {
+    void logout();
   }
 
   return (
@@ -80,9 +82,18 @@ export function CandidateShell() {
           <NavItem to="/candidate/assessments">Avaliações comportamentais</NavItem>
           <NavItem to="/candidate/novidades">Novidades</NavItem>
           <NavItem to="/candidate/account">Conta</NavItem>
+          {canContract ? (
+            <NavItem to="/staff/home">{hasCompanies ? "Área da empresa" : "Ativar o Profyla na empresa"}</NavItem>
+          ) : (
+            <NavItem to="/empresa/nova">Quero contratar</NavItem>
+          )}
+          {isPlatformAdmin ? <NavItem to="/platform/home">Plataforma</NavItem> : null}
         </Nav>
 
         <BottomActions>
+          <a href={portalUrl || undefined} target="_blank" rel="noreferrer" style={{ fontSize: "0.875rem", color: "inherit", opacity: 0.8 }}>
+            Minha conta Maaxis
+          </a>
           <ActionButton type="button" onClick={handleSignOut}>
             Sair
           </ActionButton>

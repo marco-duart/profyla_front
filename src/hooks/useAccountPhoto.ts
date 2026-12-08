@@ -8,7 +8,7 @@ export function useAccountPhoto(): string | null {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    const load = () => getAccount().then((account) => setPhotoUrl(account.photo_url ?? null)).catch(() => undefined);
+    const load = () => getAccount().then((account) => setPhotoUrl(account.photo_url ?? account.avatar_url ?? null)).catch(() => undefined);
     void load();
     window.addEventListener(PHOTO_CHANGED_EVENT, load);
     return () => window.removeEventListener(PHOTO_CHANGED_EVENT, load);

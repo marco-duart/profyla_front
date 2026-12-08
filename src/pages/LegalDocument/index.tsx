@@ -7,15 +7,18 @@ import { Markdown } from "../../components/Markdown";
 import { Article, Meta, Page, TopRow } from "./styles";
 
 // Textos que moram no site (não dependem da API): o link público precisa abrir sempre, inclusive para a loja de apps.
-const LOCAL_DOCUMENTS: Partial<Record<Legal.Kind, Legal.Document>> = { privacy: privacyDocument };
+// Termos de uso gerais e a exclusão da conta são do portal da conta Maaxis; aqui ficam os textos do Profyla.
+export type LegalPageKind = "privacy" | Legal.Kind;
 
-const TITLES: Record<Legal.Kind, string> = {
-  terms: "Termos de Uso",
+const LOCAL_DOCUMENTS: Partial<Record<LegalPageKind, Legal.Document>> = { privacy: privacyDocument };
+
+const TITLES: Record<LegalPageKind, string> = {
   privacy: "Política de Privacidade",
   assessment_notice: "Aviso dos testes comportamentais",
+  talent_pool: "Banco de talentos",
 };
 
-export function LegalDocumentPage({ kind }: { kind: Legal.Kind }) {
+export function LegalDocumentPage({ kind }: { kind: LegalPageKind }) {
   useEffect(() => {
     window.document.title = `${TITLES[kind]} - Profyla`;
   }, [kind]);
@@ -23,14 +26,12 @@ export function LegalDocumentPage({ kind }: { kind: Legal.Kind }) {
   return (
     <Page>
       <TopRow>
-        <Link to="/login">← Voltar</Link>
-        <Link to={kind === "terms" ? "/privacidade" : "/termos"}>
-          {kind === "terms" ? "Política de Privacidade" : "Termos de Uso"}
-        </Link>
+        <Link to="/">← Voltar</Link>
+        <Link to="/exclusao-de-conta">Exclusão de conta</Link>
       </TopRow>
 
       <Article>
-        {LOCAL_DOCUMENTS[kind] ? <DocumentBody document={LOCAL_DOCUMENTS[kind]} /> : <RemoteDocument key={kind} kind={kind} />}
+        {LOCAL_DOCUMENTS[kind] ? <DocumentBody document={LOCAL_DOCUMENTS[kind]} /> : <RemoteDocument key={kind} kind={kind as Legal.Kind} />}
       </Article>
     </Page>
   );

@@ -3,18 +3,20 @@ export namespace Account {
     id: number;
     name: string;
     email: string;
-    cpf: string;
-    role: string;
-    confirmed_at: string | null;
+    phone: string | null;
+    cpf: string | null;
+    platform_role?: string;
     candidate_id: number | null;
+    avatar_url?: string | null;
     photo_url?: string | null;
   };
 }
 
 export namespace UpdateAccount {
+  // Nome e WhatsApp são da conta Maaxis (o servidor repassa ao Core); e-mail e senha só mudam no portal.
   export type Params = {
     name?: string;
-    email?: string;
+    phone?: string | null;
   };
 
   export type Response = {
@@ -23,18 +25,8 @@ export namespace UpdateAccount {
       id: number;
       name: string;
       email: string;
+      phone: string | null;
     };
-  };
-}
-
-export namespace UpdatePassword {
-  export type Params = {
-    password: string;
-    password_confirmation: string;
-  };
-
-  export type Response = {
-    message: string;
   };
 }
 

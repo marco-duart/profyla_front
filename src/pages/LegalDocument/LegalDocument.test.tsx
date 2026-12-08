@@ -17,11 +17,11 @@ describe("LegalDocumentPage", () => {
     expect(getLegalDocument).not.toHaveBeenCalled();
   });
 
-  it("still loads the terms from the API", async () => {
-    getLegalDocument.mockResolvedValue({ kind: "terms", version: "9.9", content: "# Termos de teste", published_at: "2026-01-01T00:00:00Z" });
-    renderPage(<LegalDocumentPage kind="terms" />, { path: "/termos" });
+  it("loads the other texts (aviso dos testes, banco de talentos) from the API", async () => {
+    getLegalDocument.mockResolvedValue({ kind: "talent_pool", version: "9.9", content: "# Banco de teste", published_at: "2026-01-01T00:00:00Z" });
+    renderPage(<LegalDocumentPage kind="talent_pool" />, { path: "/banco-de-talentos" });
 
-    expect(await screen.findByRole("heading", { name: "Termos de teste" })).toBeInTheDocument();
-    expect(getLegalDocument).toHaveBeenCalledWith("terms");
+    expect(await screen.findByRole("heading", { name: "Banco de teste" })).toBeInTheDocument();
+    expect(getLegalDocument).toHaveBeenCalledWith("talent_pool");
   });
 });

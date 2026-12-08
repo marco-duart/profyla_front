@@ -27,6 +27,8 @@ export namespace CreateCandidateProfile {
     third_question?: string;
     fourth_question?: string;
     fifth_question?: string;
+    // CPF só nos primeiros dados: a conta Maaxis não traz CPF (o servidor guarda na primeira vez que vem).
+    cpf?: string;
   };
 
   export type Response = {

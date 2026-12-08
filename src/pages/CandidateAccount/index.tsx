@@ -2,21 +2,21 @@ import { PhotoUploader } from "../../components/PhotoUploader";
 import { formatDate } from "../../utils/format";
 import { type FormEvent, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import {
-  deleteAccount,
   exportAccountData,
   getAccount,
   getEmailPreferences,
   updateAccount,
   updateEmailPreferences,
-  updatePassword,
 } from "../../services/account";
 import type { EmailPreferences } from "../../services/account/dto";
-import { CONSENTS_CHANGED_EVENT, getConsents, revokeConsent } from "../../services/legal";
+import { acceptConsents, CONSENTS_CHANGED_EVENT, getConsents, revokeConsent } from "../../services/legal";
 import type { Legal } from "../../services/legal/dto";
 import { getApiErrorMessage } from "../../utils/api-error";
+import { maskCpf, maskPhone, phoneForInput, phoneToSend } from "../../utils/masks";
+import { portalBase, portalPrivacyUrl } from "../../utils/portal";
 import { ConfirmDialog } from "../CandidateKit/ConfirmDialog";
 import {
   Actions,
@@ -43,46 +43,50 @@ const EMAIL_PREFERENCE_LABELS: Record<EmailPreferences.Category, { title: string
   digest: { title: "Resumos e lembretes", help: "Lembretes sobre pendências e andamento das suas candidaturas." },
 };
 
-const DOCUMENT_NAMES: Record<Legal.Kind, string> = {
-  terms: "Termos de Uso",
-  privacy: "Política de Privacidade",
-  assessment_notice: "Aviso dos testes comportamentais (DISC e Eneagrama)",
+const DOCUMENT_INFO: Record<Legal.Kind, { title: string; help: string; href: string }> = {
+  talent_pool: {
+    title: "Banco de talentos",
+    help: "Deixa as empresas que usam o Suporte Axis encontrarem o seu currículo para novas vagas. Você pode desligar quando quiser.",
+    href: "/banco-de-talentos",
+  },
+  assessment_notice: {
+    title: "Aviso dos testes comportamentais (DISC e Eneagrama)",
+    help: "Necessário para fazer os testes comportamentais.",
+    href: "/aviso-testes",
+  },
 };
 
 
 export function CandidateAccountPage() {
-  const navigate = useNavigate();
-  const { signOutSession } = useAuth();
+  const { portalUrl, logout, refresh } = useAuth();
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
+  const [phone, setPhone] = useState<string>("");
   const [cpf, setCpf] = useState<string>("");
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [password, setPassword] = useState<string>("");
-  const [passwordConfirmation, setPasswordConfirmation] = useState<string>("");
+  const [saving, setSaving] = useState(false);
   const [emailPrefs, setEmailPrefs] = useState<EmailPreferences.Preferences | null>(null);
   const [consents, setConsents] = useState<Legal.ConsentItem[]>([]);
   const [pendingRevoke, setPendingRevoke] = useState<Legal.Kind | null>(null);
   const [revoking, setRevoking] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deletePassword, setDeletePassword] = useState("");
-  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     async function load() {
       const account = await getAccount();
       setName(account.name);
       setEmail(account.email);
-      setCpf(account.cpf);
-      setPhotoUrl(account.photo_url ?? null);
+      setPhone(phoneForInput(account.phone));
+      setCpf(account.cpf ? maskCpf(account.cpf) : "");
+      setPhotoUrl(account.photo_url ?? account.avatar_url ?? null);
       const result = await getConsents();
       setConsents(result.documents);
       setEmailPrefs((await getEmailPreferences()).preferences);
     }
 
-    void load();
+    load().catch(() => toast.error("Não foi possível carregar os dados da sua conta."));
 
-    // The ConsentGate can accept a document while this page is open: keep the list in sync.
+    // Outras telas podem aceitar um aviso enquanto esta está aberta: mantém a lista em dia.
     const refreshConsents = () => getConsents().then((result) => setConsents(result.documents)).catch(() => undefined);
     window.addEventListener(CONSENTS_CHANGED_EVENT, refreshConsents);
     return () => window.removeEventListener(CONSENTS_CHANGED_EVENT, refreshConsents);
@@ -90,23 +94,31 @@ export function CandidateAccountPage() {
 
   async function handleUpdateAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const sendPhone = phoneToSend(phone);
+    if (sendPhone === undefined) {
+      toast.error("Digite um WhatsApp válido, com DDD.");
+      return;
+    }
+    setSaving(true);
     try {
-      await updateAccount({ name, email });
+      await updateAccount({ name: name.trim(), phone: sendPhone });
+      await refresh();
       toast.success("Conta atualizada.");
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Erro ao atualizar conta."));
+      toast.error(getApiErrorMessage(error, "Não foi possível atualizar a conta."));
+    } finally {
+      setSaving(false);
     }
   }
 
-  async function handleUpdatePassword(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleAccept(kind: Legal.Kind) {
     try {
-      await updatePassword({ password, password_confirmation: passwordConfirmation });
-      setPassword("");
-      setPasswordConfirmation("");
-      toast.success("Senha atualizada.");
+      const result = await acceptConsents([kind]);
+      setConsents(result.documents);
+      window.dispatchEvent(new Event(CONSENTS_CHANGED_EVENT));
+      toast.success("Pronto, salvamos a sua escolha.");
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Erro ao atualizar senha."));
+      toast.error(getApiErrorMessage(error, "Não foi possível salvar a sua escolha."));
     }
   }
 
@@ -146,34 +158,23 @@ export function CandidateAccountPage() {
       const result = await revokeConsent(pendingRevoke);
       setConsents(result.documents);
       setPendingRevoke(null);
-      toast.success("Consentimento revogado.");
-      // The gate re-checks and asks for a new acceptance (or sign out) before anything else.
+      toast.success("Pronto, salvamos a sua escolha.");
       window.dispatchEvent(new Event(CONSENTS_CHANGED_EVENT));
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Não foi possível revogar o consentimento."));
+      toast.error(getApiErrorMessage(error, "Não foi possível salvar a sua escolha."));
     } finally {
       setRevoking(false);
     }
   }
 
-  async function confirmDelete() {
-    setDeleting(true);
-    try {
-      await deleteAccount(deletePassword);
-      await signOutSession();
-      toast.success("Conta excluída. Seus dados pessoais foram anonimizados.");
-      navigate("/login", { replace: true });
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Não foi possível excluir a conta."));
-      setDeleting(false);
-    }
-  }
+  const portalHome = portalBase(portalUrl);
+  const privacyUrl = portalPrivacyUrl(portalUrl);
 
   return (
     <Page>
       <Hero>
         <h2>Conta</h2>
-        <Lead>Atualize seus dados de acesso e gerencie sua privacidade.</Lead>
+        <Lead>Seus dados de acesso e a sua privacidade.</Lead>
       </Hero>
 
       <Panel>
@@ -183,6 +184,16 @@ export function CandidateAccountPage() {
 
       <Panel>
         <PanelTitle>Dados da conta</PanelTitle>
+        <FieldNote>
+          Estes dados são da sua conta Maaxis e valem para todos os sistemas da Maaxis que você usa.
+          {portalHome ? (
+            <>
+              {" "}
+              Para trocar o e-mail ou a senha, abra a{" "}
+              <a href={portalHome} target="_blank" rel="noreferrer">Minha conta Maaxis</a>.
+            </>
+          ) : null}
+        </FieldNote>
         <form onSubmit={handleUpdateAccount}>
           <Field>
             Nome
@@ -190,38 +201,34 @@ export function CandidateAccountPage() {
           </Field>
           <Field>
             E-mail
-            <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+            <Input type="email" value={email} disabled />
+          </Field>
+          <Field>
+            WhatsApp
+            <Input
+              type="tel"
+              inputMode="tel"
+              placeholder="(62) 99999-9999"
+              value={phone}
+              onChange={(event) => setPhone(maskPhone(event.target.value))}
+            />
           </Field>
           <Field>
             CPF
             <Input value={cpf} disabled />
           </Field>
-          <Button type="submit" tone="brand">Salvar dados</Button>
+          <Button type="submit" tone="brand" disabled={saving}>
+            {saving ? "Salvando..." : "Salvar dados"}
+          </Button>
         </form>
-      </Panel>
-
-      <Panel>
-        <PanelTitle>Segurança</PanelTitle>
-        <form onSubmit={handleUpdatePassword}>
-          <Field>
-            Nova senha
-            <Input type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
-          </Field>
-          <Field>
-            Confirmar senha
-            <Input
-              type="password"
-              value={passwordConfirmation}
-              onChange={(event) => setPasswordConfirmation(event.target.value)}
-            />
-          </Field>
-          <Button type="submit" tone="brand">Atualizar senha</Button>
-        </form>
+        <Actions>
+          <Button type="button" onClick={() => void logout()}>Sair</Button>
+        </Actions>
       </Panel>
 
       <Panel>
         <PanelTitle>Preferências de e-mail</PanelTitle>
-        <FieldNote>E-mails importantes da conta (acesso, senha, andamento de processos) sempre são enviados.</FieldNote>
+        <FieldNote>E-mails importantes da conta (acesso, andamento de processos) sempre são enviados.</FieldNote>
         {emailPrefs
           ? (Object.keys(EMAIL_PREFERENCE_LABELS) as EmailPreferences.Category[]).map((category) => (
               <label key={category} style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}>
@@ -243,36 +250,43 @@ export function CandidateAccountPage() {
 
       <Panel>
         <PanelTitle>Privacidade e dados</PanelTitle>
-        <Lead>Você é dono dos seus dados: pode baixar uma cópia, revogar consentimentos ou excluir a conta.</Lead>
+        <Lead>Você é dono dos seus dados: pode baixar uma cópia, mudar as suas escolhas ou excluir a conta.</Lead>
 
-        <h3>Meus consentimentos</h3>
+        <h3>Minhas escolhas</h3>
         {consents.length === 0 ? (
-          <Empty>Nenhum documento legal publicado.</Empty>
+          <Empty>Nenhuma escolha para mostrar.</Empty>
         ) : (
           <List>
-            {consents.map((consent) => (
-              <Item key={consent.kind}>
-                <ItemTop>
-                  <strong>{DOCUMENT_NAMES[consent.kind]}</strong>
-                  <Badge tone={consent.accepted ? "positive" : "negative"}>
-                    {consent.accepted ? "Aceito" : "Pendente"}
-                  </Badge>
-                </ItemTop>
-                <Meta>Versão {consent.version} · Aceite em {formatDate(consent.accepted_at)}</Meta>
-                {consent.accepted ? (
+            {consents.map((consent) => {
+              const info = DOCUMENT_INFO[consent.kind];
+              return (
+                <Item key={consent.kind}>
+                  <ItemTop>
+                    <strong>{info.title}</strong>
+                    <Badge tone={consent.accepted ? "positive" : "neutral"}>{consent.accepted ? "Ligado" : "Desligado"}</Badge>
+                  </ItemTop>
+                  <Meta>{info.help}</Meta>
+                  {consent.accepted ? <Meta>Desde {formatDate(consent.accepted_at)}</Meta> : null}
                   <Actions>
-                    <Button type="button" tone="danger" onClick={() => setPendingRevoke(consent.kind)}>
-                      Revogar consentimento
-                    </Button>
+                    {consent.accepted ? (
+                      <Button type="button" tone="danger" onClick={() => setPendingRevoke(consent.kind)}>
+                        Desligar
+                      </Button>
+                    ) : (
+                      <Button type="button" tone="brand" onClick={() => void handleAccept(consent.kind)}>
+                        Ligar
+                      </Button>
+                    )}
+                    <Button as={Link} to={info.href}>Ler o texto</Button>
                   </Actions>
-                ) : null}
-              </Item>
-            ))}
+                </Item>
+              );
+            })}
           </List>
         )}
 
         <h3>Baixar meus dados</h3>
-        <FieldNote>Um arquivo JSON com tudo o que o Profyla guarda sobre você: perfil, currículo, candidaturas, testes e consentimentos.</FieldNote>
+        <FieldNote>Um arquivo com tudo o que o Profyla guarda sobre você: perfil, currículo, candidaturas, testes e escolhas.</FieldNote>
         <Actions>
           <Button type="button" onClick={() => void handleExport()} disabled={exporting}>
             {exporting ? "Gerando..." : "Baixar meus dados"}
@@ -281,47 +295,35 @@ export function CandidateAccountPage() {
 
         <h3>Excluir minha conta</h3>
         <FieldNote>
-          Seus dados pessoais são anonimizados e você deixa de conseguir entrar. Candidaturas anteriores permanecem
-          apenas como estatística, sem identificar você. Essa ação não pode ser desfeita.
+          A conta é a mesma para todos os sistemas da Maaxis, por isso a exclusão é feita na página de privacidade da sua
+          conta Maaxis. Seus dados pessoais são anonimizados e essa ação não pode ser desfeita.
         </FieldNote>
         <Actions>
-          <Button type="button" tone="danger" onClick={() => setDeleteOpen(true)}>Excluir minha conta</Button>
+          {privacyUrl ? (
+            <Button as="a" href={privacyUrl} target="_blank" rel="noreferrer" tone="danger">
+              Excluir minha conta
+            </Button>
+          ) : (
+            <Button as={Link} to="/exclusao-de-conta" tone="danger">
+              Como excluir minha conta
+            </Button>
+          )}
         </Actions>
       </Panel>
 
       <ConfirmDialog
         open={pendingRevoke !== null}
-        title="Revogar consentimento"
-        message="Sem esse consentimento você não poderá continuar usando o Profyla. Na próxima tela, você poderá aceitar novamente ou sair."
-        confirmLabel="Revogar"
+        title="Desligar esta escolha"
+        message={
+          pendingRevoke === "assessment_notice"
+            ? "Sem este aviso aceito você não poderá fazer os testes comportamentais. Você pode ligar de novo quando quiser."
+            : "Seu currículo deixa de aparecer no banco de talentos das empresas. Você pode ligar de novo quando quiser."
+        }
+        confirmLabel="Desligar"
         confirming={revoking}
         onConfirm={() => void confirmRevoke()}
         onCancel={() => setPendingRevoke(null)}
       />
-
-      <ConfirmDialog
-        open={deleteOpen}
-        title="Excluir minha conta"
-        message="Seus dados pessoais serão anonimizados de forma permanente. Digite sua senha para confirmar."
-        confirmLabel="Excluir definitivamente"
-        confirming={deleting}
-        confirmDisabled={deletePassword.length === 0}
-        onConfirm={() => void confirmDelete()}
-        onCancel={() => {
-          setDeleteOpen(false);
-          setDeletePassword("");
-        }}
-      >
-        <Field>
-          Senha
-          <Input
-            type="password"
-            autoComplete="current-password"
-            value={deletePassword}
-            onChange={(event) => setDeletePassword(event.target.value)}
-          />
-        </Field>
-      </ConfirmDialog>
     </Page>
   );
 }

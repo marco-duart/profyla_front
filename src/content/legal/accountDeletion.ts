@@ -1,30 +1,28 @@
 // Orientações públicas para pedir a exclusão da conta (a loja de apps exige uma página pública com isso).
-// Markdown restrito: títulos, listas e parágrafos (ver utils/markdown.ts). Os fatos aqui vêm de
-// profyla_api/app/services/account/{delete_account,anonymize_user}.rb: se a exclusão mudar, atualize este texto.
-export const ACCOUNT_DELETION_UPDATED_AT = "1 de novembro de 2026";
+// Markdown restrito: títulos, listas e parágrafos (ver utils/markdown.ts). A conta do Profyla é a conta Maaxis: a exclusão
+// acontece no portal da conta e o Profyla anonimiza os dados quando recebe o aviso (profyla_api, evento core.user.deleted).
+export const ACCOUNT_DELETION_UPDATED_AT = "8 de dezembro de 2026";
 
 export const accountDeletionContent = `# Exclusão de conta no Profyla
 
 Última atualização: ${ACCOUNT_DELETION_UPDATED_AT}.
 
-Você pode pedir a exclusão da sua conta e dos seus dados no Profyla quando quiser, de três formas: pelo aplicativo, pelo site ou por e-mail.
+Para entrar no Profyla você usa a sua conta Maaxis, a mesma de outros sistemas da Maaxis. Por isso a exclusão da conta é feita no portal da conta Maaxis, e o Profyla apaga os seus dados quando recebe o aviso de exclusão.
 
-## 1. Pelo aplicativo (mais rápido)
+## 1. Pelo aplicativo ou pelo site
 
-- Abra o app Profyla e entre na sua conta.
-- Toque na aba Perfil e depois em "Privacidade e e-mails".
-- Role até o fim da tela e toque em "Excluir minha conta".
-- Digite EXCLUIR e a sua senha para confirmar, e toque em "Excluir para sempre".
+- Entre no Profyla (no app ou em profyla.app.br) e abra a página Conta.
+- Toque em "Excluir minha conta". Ela abre o portal da conta Maaxis, na página "Privacidade".
+- No portal, siga as instruções para excluir a conta e confirme.
 
-## 2. Pelo site
+## 2. Direto no portal da conta Maaxis
 
-- Entre na sua conta em profyla.app.br.
-- Abra a página Conta e vá até a seção "Privacidade e dados".
-- Clique em "Excluir minha conta", digite a sua senha e confirme.
+- Abra o portal da conta Maaxis e entre com a sua conta.
+- Vá até "Privacidade" e escolha excluir a conta.
 
 ## 3. Por e-mail
 
-Use esta opção se você não consegue entrar (esqueceu a senha, perdeu o acesso ao app) ou se prefere pedir a um atendente.
+Use esta opção se você não consegue entrar (perdeu o acesso à conta) ou se prefere pedir a um atendente.
 
 - Escreva para [maaxis.tech@gmail.com](mailto:maaxis.tech@gmail.com) com o assunto "Exclusão de conta Profyla".
 - Envie o pedido a partir do e-mail cadastrado na sua conta. É assim que confirmamos que a conta é sua. Se o e-mail for outro, podemos pedir uma confirmação adicional.
@@ -50,9 +48,9 @@ Mantemos, sem identificar você: apenas o histórico numérico das candidaturas 
 
 - A exclusão é definitiva: não dá para desfazer nem recuperar a conta.
 - As candidaturas em andamento deixam de ter os seus dados, e os recrutadores não conseguem mais falar com você por elas.
-- Se quiser guardar uma cópia, use antes "Exportar meus dados" em "Privacidade e e-mails" (no app) ou em "Privacidade e dados" (no site).
-- Você pode usar o mesmo e-mail e CPF para criar uma nova conta depois.
-- Contas de recrutadores e da equipe do Profyla só podem ser removidas pela equipe técnica: peça por e-mail.
+- Excluir a conta Maaxis vale para todos os sistemas da Maaxis que você usa com ela.
+- Se quiser guardar uma cópia dos seus dados do Profyla, use antes "Baixar meus dados" na página Conta.
+- Você pode usar o mesmo e-mail para criar uma nova conta depois.
 
 ## 6. Dúvidas
 

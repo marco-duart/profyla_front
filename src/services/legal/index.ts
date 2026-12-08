@@ -21,5 +21,5 @@ export async function revokeConsent(kind: Legal.Kind): Promise<Legal.Consents> {
   return response.data;
 }
 
-// Lets the ConsentGate (mounted once, above the pages) re-check right after a revoke/accept.
+// Avisa as telas abertas (aviso dos testes, perfil) logo depois de aceitar ou revogar um consentimento.
 export const CONSENTS_CHANGED_EVENT = "profyla:consents-changed";

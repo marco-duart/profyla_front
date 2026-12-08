@@ -1,4 +1,19 @@
-import { currencyToDecimal, formatCurrency, isValidCpf, maskCep, maskCnpj, maskCpf, maskCurrency, maskPhone, onlyDigits } from "./masks";
+import {
+  currencyToDecimal,
+  formatCurrency,
+  isValidCnpj,
+  isValidCpf,
+  maskCep,
+  maskCnpj,
+  maskCpf,
+  maskCurrency,
+  maskPhone,
+  normalizeWhatsapp,
+  onlyDigits,
+  phoneForInput,
+  phoneToSend,
+  whatsappLink,
+} from "./masks";
 
 describe("masks", () => {
   it("keeps only digits", () => {
@@ -63,6 +78,40 @@ describe("masks", () => {
       expect(formatCurrency("5000.5")).toBe("R$ 5.000,50");
       expect(formatCurrency("R$ 4.000 a R$ 6.000")).toBe("R$ 4.000 a R$ 6.000");
       expect(formatCurrency(null)).toBe("");
+    });
+  });
+
+  it("validates CNPJ check digits", () => {
+    expect(isValidCnpj("11.222.333/0001-81")).toBe(true);
+    expect(isValidCnpj("11.222.333/0001-82")).toBe(false);
+    expect(isValidCnpj("00.000.000/0000-00")).toBe(false);
+    expect(isValidCnpj("123")).toBe(false);
+  });
+
+  describe("WhatsApp", () => {
+    it("coloca o 55 do Brasil quando falta e recusa o que não parece número", () => {
+      expect(normalizeWhatsapp("(62) 99406-9668")).toBe("5562994069668");
+      expect(normalizeWhatsapp("+55 62 99406-9668")).toBe("5562994069668");
+      expect(normalizeWhatsapp("6233334444")).toBe("556233334444");
+      expect(normalizeWhatsapp("9406-9668")).toBeNull();
+      expect(normalizeWhatsapp("")).toBeNull();
+    });
+
+    it("monta o link do wa.me, com ou sem mensagem", () => {
+      expect(whatsappLink("(62) 99406-9668")).toBe("https://wa.me/62994069668");
+      expect(whatsappLink("5562994069668", "Olá, tudo bem?")).toBe("https://wa.me/5562994069668?text=Ol%C3%A1%2C%20tudo%20bem%3F");
+    });
+
+    it("mostra o número guardado na conta sem o 55 e envia com ele", () => {
+      expect(phoneForInput("5562994069668")).toBe("(62) 99406-9668");
+      expect(phoneForInput("+55 (62) 99406-9668")).toBe("(62) 99406-9668");
+      expect(phoneForInput(null)).toBe("");
+      expect(phoneToSend("(62) 99406-9668")).toBe("5562994069668");
+    });
+
+    it("campo vazio apaga o telefone; número inválido não é enviado", () => {
+      expect(phoneToSend("")).toBeNull();
+      expect(phoneToSend("(62")).toBeUndefined();
     });
   });
 });

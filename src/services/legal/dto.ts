@@ -1,8 +1,10 @@
 export namespace Legal {
-  export type Kind = "terms" | "privacy" | "assessment_notice";
+  // Termos de uso e privacidade gerais são do portal da conta Maaxis; aqui ficam só os textos do Profyla.
+  export type Kind = "assessment_notice" | "talent_pool";
 
+  // A política de privacidade do Profyla mora no próprio site (content/legal/privacy.ts), fora da API.
   export type Document = {
-    kind: Kind;
+    kind: Kind | "privacy";
     version: string;
     content: string;
     published_at: string;

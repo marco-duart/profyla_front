@@ -1,5 +1,5 @@
 import api from "../../configs/api";
-import type { Account, EmailPreferences, UpdateAccount, UpdatePassword } from "./dto";
+import type { Account, EmailPreferences, UpdateAccount } from "./dto";
 
 export async function getAccount(): Promise<Account.Response> {
   const response = await api.get<Account.Response>("/api/account");
@@ -8,11 +8,6 @@ export async function getAccount(): Promise<Account.Response> {
 
 export async function updateAccount(params: UpdateAccount.Params): Promise<UpdateAccount.Response> {
   const response = await api.patch<UpdateAccount.Response>("/api/account", params);
-  return response.data;
-}
-
-export async function updatePassword(params: UpdatePassword.Params): Promise<UpdatePassword.Response> {
-  const response = await api.patch<UpdatePassword.Response>("/api/account/password", params);
   return response.data;
 }
 
@@ -28,15 +23,10 @@ export async function deletePhoto(): Promise<Account.Response> {
   return response.data;
 }
 
-// LGPD: data subject rights (export, deletion).
+// LGPD: direito de acesso (exportação). A exclusão da conta é feita no portal da conta Maaxis.
 export async function exportAccountData(): Promise<Blob> {
   const response = await api.get("/api/account/export", { responseType: "blob" });
   return response.data as Blob;
-}
-
-export async function deleteAccount(password: string): Promise<{ message: string }> {
-  const response = await api.delete<{ message: string }>("/api/account", { data: { password } });
-  return response.data;
 }
 
 // E-mail preferences (opt-out of non-transactional e-mails).

@@ -76,3 +76,43 @@ export function formatCurrency(value?: string | null): string {
   const [integer, decimals = ""] = value.split(".");
   return maskCurrency(`${integer}${decimals.padEnd(2, "0")}`);
 }
+
+export function isValidCnpj(value: string): boolean {
+  const digits = onlyDigits(value);
+  if (digits.length !== 14 || /^(\d)\1{13}$/.test(digits)) return false;
+
+  const checkDigit = (length: number) => {
+    const weights = length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const sum = weights.reduce((total, weight, index) => total + weight * Number(digits[index]), 0);
+    const remainder = sum % 11;
+    return remainder < 2 ? 0 : 11 - remainder;
+  };
+
+  return checkDigit(12) === Number(digits[12]) && checkDigit(13) === Number(digits[13]);
+}
+
+/** WhatsApp só com dígitos, com o 55 do Brasil na frente; `null` se não parece um número válido. */
+export function normalizeWhatsapp(input: string): string | null {
+  const digits = onlyDigits(input);
+  if (digits.length === 10 || digits.length === 11) return `55${digits}`;
+  if ((digits.length === 12 || digits.length === 13) && digits.startsWith("55")) return digits;
+  return null;
+}
+
+/** Link `wa.me` do WhatsApp da pessoa (com o convite já escrito, se houver mensagem). */
+export function whatsappLink(phone: string, message?: string): string {
+  const digits = onlyDigits(phone);
+  return `https://wa.me/${digits}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
+}
+
+/** Telefone guardado na conta (com ou sem +55) para o campo da tela: "(62) 99999-9999". */
+export function phoneForInput(stored: string | null | undefined): string {
+  const digits = onlyDigits(stored ?? "");
+  return maskPhone(digits.length >= 12 && digits.startsWith("55") ? digits.slice(2) : digits);
+}
+
+/** O que o campo de WhatsApp envia à conta: com o 55 do Brasil; vazio vira `null` (apagar); número inválido, `undefined`. */
+export function phoneToSend(input: string): string | null | undefined {
+  if (!onlyDigits(input)) return null;
+  return normalizeWhatsapp(input) ?? undefined;
+}
