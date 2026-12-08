@@ -1,120 +1,69 @@
-import axios from "axios";
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { authStore } from "../auth/instance";
+import { maaxisAuth } from "../auth/maaxis";
+import { recoverFromUnauthorized } from "../auth/recover";
+import { requestPolicy } from "../auth/request-policy";
+import { getApiErrorCode, getApiErrorStatus, orgProblemFromError, parseAccountBanned } from "../utils/api-error";
 import { env } from "./env";
-
-const AUTH_STORAGE_KEY = "profyla.auth.headers";
-
-export type AuthHeaders = {
-  accessToken: string;
-  client: string;
-  uid: string;
-  tokenType: string;
-};
-
-export function getStoredAuthHeaders(): AuthHeaders | null {
-  const rawHeaders = localStorage.getItem(AUTH_STORAGE_KEY);
-  if (!rawHeaders) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(rawHeaders) as AuthHeaders;
-  } catch {
-    return null;
-  }
-}
-
-export function setStoredAuthHeaders(headers: AuthHeaders): void {
-  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(headers));
-}
-
-export function clearStoredAuthHeaders(): void {
-  localStorage.removeItem(AUTH_STORAGE_KEY);
-}
 
 const api = axios.create({
   baseURL: env.BASE_URL,
-  headers: {
-    "Content-Type": "application/json",
-    ...(env.API_KEY ? { Authorization: env.API_KEY } : {}),
-  },
+  headers: { "Content-Type": "application/json" },
 });
 
-api.interceptors.request.use((requestConfig) => {
-  const authHeaders = getStoredAuthHeaders();
-  if (!authHeaders) {
-    return requestConfig;
+// Só as rotas que pedem login levam `Authorization: Bearer <token do Maaxis>`; as da área da empresa levam também
+// `X-Org-Id` (a empresa em uso). Vagas públicas e textos legais nunca levam nada.
+api.interceptors.request.use(async (config) => {
+  const policy = requestPolicy(config.url, window.location.pathname);
+  if (policy.auth && !config.headers.get("Authorization")) {
+    const token = await maaxisAuth.accessToken();
+    if (token) config.headers.set("Authorization", `Bearer ${token}`);
   }
-
-  requestConfig.headers.set("access-token", authHeaders.accessToken);
-  requestConfig.headers.set("client", authHeaders.client);
-  requestConfig.headers.set("uid", authHeaders.uid);
-  requestConfig.headers.set("token-type", authHeaders.tokenType);
-
-  return requestConfig;
+  if (policy.org && !config.headers.get("X-Org-Id")) {
+    const orgId = authStore.get().currentOrgId;
+    if (orgId) config.headers.set("X-Org-Id", orgId);
+  }
+  return config;
 });
 
-function persistRotatedHeaders(headers: unknown): void {
-  const bag = headers as { get?: (key: string) => string | undefined; [key: string]: unknown };
-
-  function read(key: string): string | undefined {
-    const byGet = bag?.get?.(key);
-    if (typeof byGet === "string" && byGet.length > 0) {
-      return byGet;
-    }
-
-    const direct = bag?.[key] ?? bag?.[key.toLowerCase()];
-    return typeof direct === "string" && direct.length > 0 ? direct : undefined;
-  }
-
-  const accessToken = read("access-token");
-  const client = read("client");
-  const uid = read("uid");
-
-  if (!accessToken || !client || !uid) {
-    return;
-  }
-
-  setStoredAuthHeaders({
-    accessToken,
-    client,
-    uid,
-    tokenType: read("token-type") ?? "Bearer",
-  });
-}
-
-// Endpoints where a 401 means "wrong credentials", not "session expired".
-const PUBLIC_AUTH_PATHS = ["/auth/sign_in", "/auth/password", "/auth/confirmation"];
-
-function isSessionExpiredResponse(error: { config?: { url?: string }; response?: { status?: number } }): boolean {
-  if (error.response?.status !== 401) {
-    return false;
-  }
-
-  const url = error.config?.url ?? "";
-  if (PUBLIC_AUTH_PATHS.some((path) => url.includes(path))) {
-    return false;
-  }
-
-  // Credentials already cleared by a parallel request that failed first: nothing left to expire.
-  return getStoredAuthHeaders() !== null;
+/** Sessão sem volta: esquece o login deste navegador e leva a pessoa para a entrada Maaxis. */
+function sessionLost() {
+  authStore.setStatus("signedOut");
+  void maaxisAuth
+    .clearLocalSession()
+    .then(() => maaxisAuth.login())
+    .catch(() => undefined);
 }
 
 api.interceptors.response.use(
-  (response) => {
-    persistRotatedHeaders(response.headers);
-    return response;
-  },
-  (error) => {
-    if (error?.response) {
-      persistRotatedHeaders(error.response.headers);
-    }
+  (response) => response,
+  async (error: AxiosError) => {
+    const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    const policy = requestPolicy(original?.url, window.location.pathname);
 
-    if (isSessionExpiredResponse(error)) {
-      clearStoredAuthHeaders();
-      if (!window.location.pathname.startsWith("/login")) {
-        window.location.assign("/login?expired=1");
+    // 401: renova o acesso uma vez e repete a chamada; se não houver como, volta para o login.
+    if (getApiErrorStatus(error) === 401 && policy.auth && original && !original._retry) {
+      original._retry = true;
+      const token = await recoverFromUnauthorized(getApiErrorCode(error), {
+        renew: () => maaxisAuth.renewAccessToken(),
+        onSessionLost: sessionLost,
+        onAccountDisabled: () => authStore.setStatus("disabled"),
+      });
+      if (token) {
+        original.headers.set("Authorization", `Bearer ${token}`);
+        return api(original);
       }
     }
+
+    // Empresa suspensa, Profyla desativado, sem vínculo ou sem escolha: a área da empresa troca de tela.
+    if (policy.org) {
+      const problem = orgProblemFromError(error);
+      if (problem) authStore.setOrgProblem(problem);
+    }
+
+    // Conta banida pela moderação do Profyla: a área do candidato mostra o aviso com o motivo.
+    const banned = parseAccountBanned(error);
+    if (banned) authStore.setBanned(banned);
 
     return Promise.reject(error);
   },
