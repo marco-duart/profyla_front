@@ -54,13 +54,13 @@ O workflow `.github/workflows/ci.yml` roda lint, tipos, testes e build a cada pu
 - `src/auth`: sessão Maaxis (login, `/api/me`, empresa em uso, áreas, política de cabeçalhos por rota).
 - `src/configs/api.ts`: cliente axios (`Authorization`, `X-Org-Id`, renovação do acesso no 401, problemas da empresa e bloqueio de conta).
 
-## Docker (build estático servido por nginx)
+## Deploy (build estático servido pelo Nginx da VPS)
 
 ```bash
-docker build --build-arg VITE_BASE_URL=https://api.seu-dominio.com \
-  --build-arg VITE_MAAXIS_ISSUER=https://id.seu-dominio.com/oidc \
-  --build-arg VITE_MAAXIS_PORTAL_URL=https://conta.seu-dominio.com -t profyla-front .
-docker run -p 8080:80 profyla-front       # http://localhost:8080  (health: /healthz)
+VITE_BASE_URL=https://api.seu-dominio.com \
+VITE_MAAXIS_ISSUER=https://id.seu-dominio.com/oidc \
+VITE_MAAXIS_PORTAL_URL=https://conta.seu-dominio.com npm run build
 ```
 
-Os endereços da API e do login Maaxis são embutidos no bundle em tempo de build. O `nginx.conf` faz o fallback de SPA para `index.html`.
+Os endereços da API e do login Maaxis são embutidos no bundle em tempo de build. Sirva a pasta `dist/` pelo Nginx com o fallback de SPA
+(`try_files $uri /index.html;`).
