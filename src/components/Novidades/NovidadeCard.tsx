@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { novidadeBadges, novidadeCta, novidadeImage, novidadePrice, type Novidade } from "../../utils/novidades";
+import { SealTag } from "../SealTag";
 import { RestrictedMarkdown } from "./RestrictedMarkdown";
-import { Body, CardWrap, CtaLink, Footer, Image, Price, Subtitle, Tag, Tags, Text, Title } from "./styles";
+import { Body, CardWrap, CtaLink, Footer, Image, Price, Subtitle, Tags, Text, Title } from "./styles";
 
 type NovidadeCardProps = {
   novidade: Novidade;
@@ -42,7 +43,7 @@ export function NovidadeCard({ novidade, onImpression, onClick }: NovidadeCardPr
         {badges.length > 0 ? (
           <Tags>
             {badges.map((badge) => (
-              <Tag key={badge}>{badge}</Tag>
+              <SealTag key={badge}>{badge}</SealTag>
             ))}
           </Tags>
         ) : null}

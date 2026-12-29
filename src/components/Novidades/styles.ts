@@ -40,20 +40,6 @@ export const Tags = styled("div", {
   gap: "$1",
 });
 
-export const Tag = styled("span", {
-  width: "fit-content",
-  fontFamily: "$mono",
-  fontSize: "$xs",
-  fontWeight: "$medium",
-  letterSpacing: "0.04em",
-  textTransform: "uppercase",
-  padding: "$1 $3",
-  borderRadius: "$sm",
-  border: "1px solid $brand",
-  backgroundColor: "$brandSoft",
-  color: "$tint",
-});
-
 export const Title = styled("h3", {
   fontFamily: "$display",
   fontSize: "$lg",
