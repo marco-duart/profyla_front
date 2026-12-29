@@ -12,11 +12,11 @@ export function SessionProblem({ kind }: { kind: "disabled" | "unavailable" }) {
     return (
       <AuthCard
         title="Conta desativada"
-        subtitle="Esta conta não pode entrar. Se você acha que é um engano, fale com o suporte da Maaxis."
+        subtitle="Esta conta não pode entrar. Se você acha que é um engano, fale com o suporte do Profyla."
       >
         <Actions>
           <ActionLink href={`https://wa.me/${AXIS_WHATSAPP}`} target="_blank" rel="noreferrer">
-            Falar com a Maaxis
+            Falar com o suporte
           </ActionLink>
           <ActionButton type="button" variant="ghost" onClick={() => void logout()}>
             <FiSlash aria-hidden="true" style={{ marginRight: 6 }} /> Sair
@@ -29,7 +29,7 @@ export function SessionProblem({ kind }: { kind: "disabled" | "unavailable" }) {
   return (
     <AuthCard
       title="Não foi possível entrar"
-      subtitle="Não conseguimos falar com a sua conta Maaxis agora. Verifique a internet e tente de novo em instantes."
+      subtitle="Não conseguimos confirmar o seu login agora. Verifique a internet e tente de novo em instantes."
     >
       <Actions>
         <ActionButton type="button" onClick={() => void retry()}>

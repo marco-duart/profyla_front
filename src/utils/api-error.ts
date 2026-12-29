@@ -21,8 +21,8 @@ function bodyOf(error: unknown): ErrorBody | undefined {
 // Textos dos erros de conta e de empresa (a mensagem do servidor é técnica demais para alguns).
 const CODE_MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: "Sua sessão acabou. Entre de novo para continuar.",
-  ACCOUNT_DISABLED: "Esta conta está desativada. Fale com o suporte da Maaxis se achar que é um engano.",
-  MAAXIS_UNAVAILABLE: "Não conseguimos falar com a sua conta Maaxis agora. Tente de novo em instantes.",
+  ACCOUNT_DISABLED: "Esta conta está desativada. Fale com o suporte do Profyla se achar que é um engano.",
+  MAAXIS_UNAVAILABLE: "Não conseguimos confirmar os dados da sua conta agora. Tente de novo em instantes.",
   ORG_SUSPENDED: "Conta suspensa. Fale com a M.A. Axis.",
   APP_NOT_ACTIVE: "O Profyla não está ativo para esta empresa.",
   NOT_A_MEMBER: "Você não faz parte desta empresa.",

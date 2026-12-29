@@ -14,7 +14,7 @@ const finishLogin = createCallbackRunner({
   startSession,
 });
 
-/** `/auth/callback`: a volta da tela de entrada da conta Maaxis. Decide para onde ir pelo `/api/me`. */
+/** `/auth/callback`: a volta da tela de entrada do login único. Decide para onde ir pelo `/api/me`. */
 export function CallbackPage() {
   const navigate = useNavigate();
   const [failed, setFailed] = useState(false);

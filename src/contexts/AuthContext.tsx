@@ -14,7 +14,7 @@ import { clearAllProgress } from "../utils/in-depth-disc";
 
 export type AuthContextValue = {
   status: Me.Status;
-  /** Quem está logado (a conta Maaxis). */
+  /** Quem está logado. */
   user: Me.User | null;
   /** O que o servidor disse sobre a pessoa no último `/api/me`. */
   me: Me.Response | null;
@@ -34,7 +34,7 @@ export type AuthContextValue = {
   roles: Area[];
   isCompanyAdmin: boolean;
   isPlatformAdmin: boolean;
-  /** "Minha conta Maaxis" (vem do servidor; sem login, da configuração do site). */
+  /** Endereço do portal da conta (vem do servidor; sem login, da configuração do site). */
   portalUrl: string;
   /** "Entrar": vai para a tela de entrada e volta para `returnTo`. */
   login(returnTo?: string): Promise<void>;
