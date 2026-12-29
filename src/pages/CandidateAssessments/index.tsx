@@ -6,6 +6,7 @@ import type { DiscResult } from "../../services/assessments/disc/dto";
 import { getEneagramaResult } from "../../services/assessments/eneagrama";
 import type { EneagramaResult } from "../../services/assessments/eneagrama/dto";
 import { Badge, Button, Grid, Hero, Lead, Meta, Page, Panel, PanelTitle } from "../CandidateKit/styles";
+import { InDepthDiscCard } from "./InDepthDiscCard";
 
 
 export function CandidateAssessmentsPage() {
@@ -57,6 +58,8 @@ export function CandidateAssessmentsPage() {
           ) : null}
           <Button as={Link} to="/candidate/assessments/eneagrama" tone="brand">{eneagramaLatest ? "Refazer avaliação" : "Iniciar avaliação"}</Button>
         </Panel>
+
+        <InDepthDiscCard />
       </Grid>
     </Page>
   );

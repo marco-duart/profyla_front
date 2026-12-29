@@ -22,6 +22,7 @@ import {
   ProgressFill,
   Title,
 } from "./styles";
+import { InDepthDiscNotice } from "./InDepthDiscNotice";
 
 export function CandidateDashboardPage() {
   const [data, setData] = useState<HomeData.Response | null>(null);
@@ -78,6 +79,8 @@ export function CandidateDashboardPage() {
           </MetricCard>
         </MetricRow>
       </Hero>
+
+      <InDepthDiscNotice />
 
       <Grid>
         <Card>

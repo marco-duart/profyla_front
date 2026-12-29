@@ -10,6 +10,7 @@ import { sessionStore } from "../auth/storage";
 import { env } from "../configs/env";
 import type { Me } from "../services/me/dto";
 import type { OrgProblem } from "../utils/api-error";
+import { clearAllProgress } from "../utils/in-depth-disc";
 
 export type AuthContextValue = {
   status: Me.Status;
@@ -55,6 +56,7 @@ function safe(action: () => Promise<void>): Promise<void> {
 
 async function logout(): Promise<void> {
   markSignedOut(sessionStore());
+  clearAllProgress();
   try {
     // Encerra também a sessão no Maaxis e volta para o site.
     await maaxisAuth.logout();
