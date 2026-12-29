@@ -50,12 +50,12 @@ export const signedInAuth = (overrides: Partial<AuthValue> = {}): AuthValue => (
 
 // Renders a page inside a router (at `path`) and an auth context, with a marker page at each
 // destination so tests can assert where the user was sent.
-export function renderPage(ui: ReactElement, { path = "/", auth = guestAuth(), destinations = [] as string[] } = {}) {
+export function renderPage(ui: ReactElement, { path = "/", route = path.split("?")[0], auth = guestAuth(), destinations = [] as string[] } = {}) {
   return render(
     <AuthContext.Provider value={auth}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path={path.split("?")[0]} element={ui} />
+          <Route path={route} element={ui} />
           {destinations.map((destination) => (
             <Route key={destination} path={destination} element={<p>Destino: {destination}</p>} />
           ))}
