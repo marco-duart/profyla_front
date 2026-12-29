@@ -1,11 +1,11 @@
 import type { Pagination as PaginationData } from "../../services/pagination";
 import { Pagination } from "../StaffKit/Pagination";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { listExams } from "../../services/admin/exams";
 import type { AdminExam } from "../../services/admin/exams/dto";
 import { getCriteria, saveCriteria } from "../../services/admin/scorecards";
-import { alertCompatibleCandidates, exportHiringApplicationsCsv, createHiring, deleteHiring, listHiringsPage, updateHiring } from "../../services/admin/hirings";
+import { alertCompatibleCandidates, exportHiringApplicationsCsv, deleteHiring, listHiringsPage, updateHiring } from "../../services/admin/hirings";
 import type { AdminHiring } from "../../services/admin/hirings/dto";
 import { listJobs } from "../../services/admin/jobs";
 import type { AdminJob } from "../../services/admin/jobs/dto";
@@ -17,58 +17,13 @@ import { PlanLimitNotice } from "../../components/PlanLimitNotice";
 import { useAuth } from "../../hooks/useAuth";
 import { usePlanLimit } from "../../hooks/usePlanLimit";
 import { getApiErrorMessage } from "../../utils/api-error";
-import { isGlobalTemplate, TEMPLATE_BADGE } from "../../utils/templates";
+import { formatDate } from "../../utils/format";
+import { OPEN_ENDED_LABEL } from "../../utils/job-options";
 import { featureEnabled, lockedFeature, PLAN_FEATURE } from "../../utils/plan";
 import { ConfirmDialog } from "../StaffKit/ConfirmDialog";
-import {
-  Actions,
-  Button,
-  Empty,
-  Field,
-  Grid,
-  Hero,
-  Input,
-  Item,
-  ItemTop,
-  Lead,
-  List,
-  Meta,
-  Page,
-  Panel,
-  PanelTitle,
-  Select,
-  Textarea,
-  Badge,
-} from "../StaffKit/styles";
-
-const STATUS_OPTIONS = [
-  { value: "draft", label: "Rascunho", tone: "neutral" },
-  { value: "open", label: "Aberto", tone: "positive" },
-  { value: "paused", label: "Pausado", tone: "warning" },
-  { value: "closed", label: "Encerrado", tone: "negative" },
-] as const;
-
-function statusOption(value: string) {
-  return STATUS_OPTIONS.find((option) => option.value === value);
-}
-
-type FormState = {
-  job_id: string;
-  start_date: string;
-  end_date: string;
-  status: string;
-  dynamic_form_id: string;
-  dynamic_exam_id: string;
-};
-
-const emptyForm: FormState = {
-  job_id: "",
-  start_date: "",
-  end_date: "",
-  status: "open",
-  dynamic_form_id: "",
-  dynamic_exam_id: "",
-};
+import { Actions, Badge, Button, Empty, Field, Hero, Item, ItemTop, Lead, List, Meta, Page, Panel, PanelTitle, Select, Textarea } from "../StaffKit/styles";
+import { HiringForm } from "./HiringForm";
+import { statusOption } from "./status";
 
 export function StaffHiringsPage() {
   const { currentCompany } = useAuth();
@@ -78,8 +33,9 @@ export function StaffHiringsPage() {
   const [forms, setForms] = useState<AdminForm.Item[]>([]);
   const [exams, setExams] = useState<AdminExam.Item[]>([]);
   const [recruiters, setRecruiters] = useState<AdminRecruiter.Item[]>([]);
-  const [form, setForm] = useState<FormState>(emptyForm);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingProcess, setEditingProcess] = useState<AdminHiring.Item | null>(null);
+  // Cada limpeza ou gravação monta um formulário novo.
+  const [formVersion, setFormVersion] = useState(0);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [pendingAlertId, setPendingAlertId] = useState<number | null>(null);
@@ -132,52 +88,14 @@ export function StaffHiringsPage() {
     return map;
   }, [recruiters]);
 
-  function beginEdit(item: AdminHiring.Item) {
-    setEditingId(item.id);
-    setForm((prev) => ({
-      ...prev,
-      job_id: String(item.job_posting_id),
-      start_date: item.start_date?.slice(0, 10) ?? "",
-      end_date: item.end_date?.slice(0, 10) ?? "",
-      status: item.status,
-    }));
-  }
-
   function resetForm() {
-    setEditingId(null);
-    setForm(emptyForm);
+    setEditingProcess(null);
+    setFormVersion((version) => version + 1);
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    planLimit.clear();
-
-    try {
-      if (editingId) {
-        await updateHiring(editingId, {
-          start_date: form.start_date,
-          end_date: form.end_date,
-          status: form.status,
-        });
-        toast.success("Processo atualizado.");
-      } else {
-        await createHiring({
-          job_id: Number(form.job_id),
-          start_date: form.start_date,
-          end_date: form.end_date,
-          status: form.status,
-          dynamic_form_id: form.dynamic_form_id ? Number(form.dynamic_form_id) : undefined,
-          dynamic_exam_id: form.dynamic_exam_id ? Number(form.dynamic_exam_id) : undefined,
-        });
-        toast.success("Processo seletivo criado.");
-      }
-
-      resetForm();
-      await loadData();
-    } catch (error) {
-      // Abrir acima do limite do plano: o aviso do plano explica e leva ao Suporte Axis.
-      if (!planLimit.handle(error)) toast.error(getApiErrorMessage(error, "Erro ao salvar processo seletivo."));
-    }
+  async function handleSaved() {
+    resetForm();
+    await loadData();
   }
 
   // Exportar é do plano com `profyla.export`: sem ele, o aviso do plano no lugar do arquivo.
@@ -272,97 +190,17 @@ export function StaffHiringsPage() {
       {planLimit.limit ? <PlanLimitNotice limit={planLimit.limit} onDismiss={planLimit.clear} /> : null}
 
       <Panel>
-        <PanelTitle>{editingId ? "Editar processo" : "Novo processo"}</PanelTitle>
-        <form onSubmit={handleSubmit}>
-          <Grid>
-            <Field>
-              Vaga
-              <Select
-                required
-                disabled={Boolean(editingId)}
-                value={form.job_id}
-                onChange={(event) => setForm((prev) => ({ ...prev, job_id: event.target.value }))}
-              >
-                <option value="">Selecione</option>
-                {jobs.map((job) => (
-                  <option key={job.id} value={job.id}>
-                    {job.title}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field>
-              Status
-              <Select
-                value={form.status}
-                onChange={(event) => setForm((prev) => ({ ...prev, status: event.target.value }))}
-              >
-                {STATUS_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field>
-              Data inicial
-              <Input
-                required
-                type="date"
-                value={form.start_date}
-                onChange={(event) => setForm((prev) => ({ ...prev, start_date: event.target.value }))}
-              />
-            </Field>
-            <Field>
-              Data final
-              <Input
-                required
-                type="date"
-                value={form.end_date}
-                onChange={(event) => setForm((prev) => ({ ...prev, end_date: event.target.value }))}
-              />
-            </Field>
-            <Field>
-              Formulário para TRIAGEM
-              <Select
-                disabled={Boolean(editingId)}
-                value={form.dynamic_form_id}
-                onChange={(event) => setForm((prev) => ({ ...prev, dynamic_form_id: event.target.value }))}
-              >
-                <option value="">Nenhum</option>
-                {forms.map((dynamicForm) => (
-                  <option key={dynamicForm.id} value={dynamicForm.id}>
-                    {dynamicForm.title}{isGlobalTemplate(dynamicForm) ? ` (${TEMPLATE_BADGE})` : ""}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field>
-              Prova para TESTE TÉCNICO
-              <Select
-                disabled={Boolean(editingId)}
-                value={form.dynamic_exam_id}
-                onChange={(event) => setForm((prev) => ({ ...prev, dynamic_exam_id: event.target.value }))}
-              >
-                <option value="">Nenhuma</option>
-                {exams.map((exam) => (
-                  <option key={exam.id} value={exam.id}>
-                    {exam.title}{isGlobalTemplate(exam) ? ` (${TEMPLATE_BADGE})` : ""}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </Grid>
-
-          <Actions>
-            <Button tone="brand" type="submit">
-              {editingId ? "Salvar" : "Criar processo"}
-            </Button>
-            <Button type="button" tone="ghost" onClick={resetForm}>
-              Limpar
-            </Button>
-          </Actions>
-        </form>
+        <PanelTitle>{editingProcess ? "Editar processo" : "Novo processo"}</PanelTitle>
+        <HiringForm
+          key={`${editingProcess?.id ?? "new"}-${formVersion}`}
+          process={editingProcess}
+          jobs={jobs}
+          forms={forms}
+          exams={exams}
+          planLimit={planLimit}
+          onSaved={() => void handleSaved()}
+          onClear={resetForm}
+        />
       </Panel>
 
       <Panel>
@@ -404,7 +242,7 @@ export function StaffHiringsPage() {
                     <Button type="button" onClick={() => void exportCsv(item.id)}>
                       Exportar CSV
                     </Button>
-                    <Button type="button" onClick={() => beginEdit(item)}>
+                    <Button type="button" onClick={() => setEditingProcess(item)}>
                       Editar
                     </Button>
                     <Button type="button" tone="danger" onClick={() => setPendingDeleteId(item.id)}>
@@ -419,7 +257,7 @@ export function StaffHiringsPage() {
                   · Recrutador: {recruiterNameById.get(item.recruiter_id) ?? `#${item.recruiter_id}`}
                 </Meta>
                 <Meta>
-                  Inicio: {item.start_date?.slice(0, 10) || "-"} · Fim: {item.end_date?.slice(0, 10) || "-"}
+                  Início: {formatDate(item.start_date?.slice(0, 10))} · Encerramento: {formatDate(item.end_date?.slice(0, 10), OPEN_ENDED_LABEL)}
                 </Meta>
               </Item>
             ))}

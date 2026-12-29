@@ -11,8 +11,8 @@ export namespace AdminHiring {
     id: number;
     job_posting_id: number;
     recruiter_id: number;
-    start_date?: string;
-    end_date?: string;
+    start_date?: string | null;
+    end_date?: string | null;
     status: string;
     created_at?: string;
     updated_at?: string;
