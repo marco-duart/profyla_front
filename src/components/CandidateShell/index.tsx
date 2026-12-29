@@ -11,6 +11,7 @@ import {
   FiUser,
 } from "react-icons/fi";
 import icon from "../../assets/icon-192.png";
+import { AccountLinks } from "../AccountLinks";
 import { LegalLinks } from "../LegalLinks";
 import { useAuth } from "../../hooks/useAuth";
 import { useRememberArea } from "../../hooks/useRememberArea";
@@ -38,7 +39,7 @@ import {
 } from "./styles";
 
 export function CandidateShell() {
-  const { user, me, portalUrl, isPlatformAdmin, logout } = useAuth();
+  const { user, me, isPlatformAdmin, logout } = useAuth();
   const photoUrl = useAccountPhoto();
   useRememberArea("candidate");
 
@@ -92,9 +93,7 @@ export function CandidateShell() {
         </Nav>
 
         <BottomActions>
-          <a href={portalUrl || undefined} target="_blank" rel="noreferrer" style={{ fontSize: "0.875rem", color: "inherit", opacity: 0.8 }}>
-            Minha conta Maaxis
-          </a>
+          <AccountLinks companyLabel="Portal da empresa" />
           <ActionButton type="button" onClick={handleSignOut}>
             Sair
           </ActionButton>

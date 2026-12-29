@@ -33,6 +33,7 @@ export function meFixture(overrides: Partial<Me.Response> = {}): Me.Response {
     companies: [],
     pendingActivation: [],
     platformAdmin: false,
+    hasCompany: false,
     portalUrl: "https://conta.maaxis.test",
     ...overrides,
   };

@@ -45,6 +45,8 @@ export namespace Me {
     companies: Company[];
     pendingActivation: PendingActivation[];
     platformAdmin: boolean;
+    /** Tem vínculo ativo com alguma empresa, mesmo que ela não use o Profyla. */
+    hasCompany: boolean;
     portalUrl: string;
   };
 

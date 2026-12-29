@@ -4,6 +4,7 @@ import icon from "../../assets/icon-192.png";
 import { areaHome, hasCompanyArea } from "../../auth/areas";
 import { useAuth } from "../../hooks/useAuth";
 import { useRememberArea } from "../../hooks/useRememberArea";
+import { AccountLinks } from "../AccountLinks";
 import { LegalLinks } from "../LegalLinks";
 import {
   ActionButton,
@@ -15,7 +16,6 @@ import {
   BrandTitle,
   Content,
   DrawerClose,
-  FooterLink,
   Layout,
   MenuButton,
   Nav,
@@ -29,7 +29,7 @@ import { useDrawer } from "../StaffShell/useDrawer";
 
 /** Área da plataforma (equipe Maaxis): catálogos globais, modelos, moderação e números gerais. */
 export function PlatformShell() {
-  const { user, me, portalUrl, logout } = useAuth();
+  const { user, me, logout } = useAuth();
   const { open: drawerOpen, setOpen: setDrawerOpen, close: closeDrawer, onKeyDown, menuButtonRef, drawerRef } = useDrawer();
   useRememberArea("platform");
 
@@ -83,7 +83,7 @@ export function PlatformShell() {
         </Nav>
 
         <div style={{ display: "grid", gap: "12px" }}>
-          <FooterLink href={portalUrl || undefined} target="_blank" rel="noreferrer">Minha conta Maaxis</FooterLink>
+          <AccountLinks companyLabel="Conta Maaxis da empresa" />
           <ActionButton type="button" onClick={() => void logout()}>
             Sair
           </ActionButton>

@@ -3,6 +3,7 @@ import { formatDate } from "../../utils/format";
 import { type FormEvent, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
+import { env } from "../../configs/env";
 import { useAuth } from "../../hooks/useAuth";
 import {
   exportAccountData,
@@ -16,7 +17,8 @@ import { acceptConsents, CONSENTS_CHANGED_EVENT, getConsents, revokeConsent } fr
 import type { Legal } from "../../services/legal/dto";
 import { getApiErrorMessage } from "../../utils/api-error";
 import { maskCpf, maskPhone, phoneForInput, phoneToSend } from "../../utils/masks";
-import { portalBase, portalPrivacyUrl } from "../../utils/portal";
+import { ACCOUNT_DELETION_PATH, DELETE_ACCOUNT_LABEL } from "../../utils/account-deletion";
+import { portalAccountUrl } from "../../utils/portal";
 import { ConfirmDialog } from "../CandidateKit/ConfirmDialog";
 import {
   Actions,
@@ -167,8 +169,7 @@ export function CandidateAccountPage() {
     }
   }
 
-  const portalHome = portalBase(portalUrl);
-  const privacyUrl = portalPrivacyUrl(portalUrl);
+  const accountUrl = portalAccountUrl(portalUrl, env.MAAXIS_CLIENT_ID);
 
   return (
     <Page>
@@ -185,12 +186,12 @@ export function CandidateAccountPage() {
       <Panel>
         <PanelTitle>Dados da conta</PanelTitle>
         <FieldNote>
-          Estes dados são da sua conta Maaxis e valem para todos os sistemas da Maaxis que você usa.
-          {portalHome ? (
+          O nome, o e-mail, a senha e o WhatsApp também valem nos outros aplicativos em que você usa o mesmo login.
+          {accountUrl ? (
             <>
               {" "}
-              Para trocar o e-mail ou a senha, abra a{" "}
-              <a href={portalHome} target="_blank" rel="noreferrer">Minha conta Maaxis</a>.
+              Para trocar o e-mail ou a senha, abra{" "}
+              <a href={accountUrl} target="_blank" rel="noreferrer">Minha conta</a>.
             </>
           ) : null}
         </FieldNote>
@@ -293,21 +294,13 @@ export function CandidateAccountPage() {
           </Button>
         </Actions>
 
-        <h3>Excluir minha conta</h3>
+        <h3>Excluir a conta do Profyla</h3>
         <FieldNote>
-          A conta é a mesma para todos os sistemas da Maaxis, por isso a exclusão é feita na página de privacidade da sua
-          conta Maaxis. Seus dados pessoais são anonimizados e essa ação não pode ser desfeita.
+          Apaga o seu perfil, o currículo, a foto e os testes no Profyla. As empresas ficam só com os números das seleções,
+          sem o seu nome. Não dá para desfazer.
         </FieldNote>
         <Actions>
-          {privacyUrl ? (
-            <Button as="a" href={privacyUrl} target="_blank" rel="noreferrer" tone="danger">
-              Excluir minha conta
-            </Button>
-          ) : (
-            <Button as={Link} to="/exclusao-de-conta" tone="danger">
-              Como excluir minha conta
-            </Button>
-          )}
+          <Button as={Link} to={ACCOUNT_DELETION_PATH} tone="danger">{DELETE_ACCOUNT_LABEL}</Button>
         </Actions>
       </Panel>
 

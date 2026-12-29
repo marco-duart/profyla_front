@@ -2,6 +2,7 @@ import { NotificationBell } from "../NotificationBell";
 import { Outlet, useNavigate } from "react-router-dom";
 import { FiMenu, FiX } from "react-icons/fi";
 import icon from "../../assets/icon-192.png";
+import { AccountLinks } from "../AccountLinks";
 import { LegalLinks } from "../LegalLinks";
 import { Avatar } from "../Avatar";
 import { useAccountPhoto } from "../../hooks/useAccountPhoto";
@@ -21,7 +22,6 @@ import {
   CompanySwitcher,
   Content,
   DrawerClose,
-  FooterLink,
   Layout,
   MenuButton,
   Nav,
@@ -38,7 +38,7 @@ import { useDrawer } from "./useDrawer";
 /** Área da empresa: menu, seletor de empresa no topo e a faixa do Suporte M.A. Axis. */
 export function StaffShell() {
   const navigate = useNavigate();
-  const { user, me, companies, currentCompany, isCompanyAdmin, isPlatformAdmin, portalUrl, logout, selectCompany } = useAuth();
+  const { user, me, companies, currentCompany, isCompanyAdmin, isPlatformAdmin, logout, selectCompany } = useAuth();
   const photoUrl = useAccountPhoto();
   const { open: drawerOpen, setOpen: setDrawerOpen, close: closeDrawer, onKeyDown, menuButtonRef, drawerRef } = useDrawer();
   useRememberArea("company");
@@ -134,7 +134,7 @@ export function StaffShell() {
         </Nav>
 
         <div style={{ display: "grid", gap: "12px" }}>
-          <FooterLink href={portalUrl || undefined} target="_blank" rel="noreferrer">Minha conta Maaxis</FooterLink>
+          <AccountLinks companyLabel="Conta Maaxis da empresa" />
           <ActionButton type="button" onClick={() => void logout()}>
             Sair
           </ActionButton>

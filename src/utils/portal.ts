@@ -3,10 +3,10 @@ export function portalBase(portalUrl: string | null | undefined): string {
   return (portalUrl ?? "").trim().replace(/\/+$/, "");
 }
 
-/** "Excluir minha conta" abre a página de privacidade do portal (contrato §2.7). */
-export function portalPrivacyUrl(portalUrl: string | null | undefined): string {
+/** "Minha conta" de um app (nome, e-mail, senha, aparelhos): sem o menu do portal nem assunto de empresa. */
+export function portalAccountUrl(portalUrl: string | null | undefined, clientId: string): string {
   const base = portalBase(portalUrl);
-  return base ? `${base}/privacidade` : "";
+  return base ? `${base}/conta/${clientId}` : "";
 }
 
 /** Tela da empresa no portal (dados, equipe e plano valem para todos os apps). */
