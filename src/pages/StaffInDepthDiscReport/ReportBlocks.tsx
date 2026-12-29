@@ -81,12 +81,3 @@ export function DecisionStyleBlock({ id, style }: { id: string; style: AdminInDe
     </Block>
   );
 }
-
-export function ConsistencyBlock({ id, notes }: { id: string; notes: string[] }) {
-  return (
-    <Block id={id}>
-      <PanelTitle as="h2">Observações de consistência</PanelTitle>
-      <TextContent paragraphs={[]} items={notes} />
-    </Block>
-  );
-}

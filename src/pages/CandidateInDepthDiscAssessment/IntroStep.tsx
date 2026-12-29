@@ -16,7 +16,6 @@ export function IntroStep({ invite, onStart }: { invite: InDepthDisc.Invite; onS
           {invite.job_title ? `, para a vaga ${invite.job_title}` : ""}.
         </li>
         <li>O relatório vai para a empresa. Você não vê o resultado.</li>
-        <li>Não é um teste psicológico nem eliminatório.</li>
         <li>Leva cerca de 10 minutos, em duas etapas. Não há resposta certa ou errada.</li>
       </Explanation>
       <Meta>Você pode responder até {formatDate(invite.expires_at)}.</Meta>

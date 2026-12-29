@@ -43,7 +43,6 @@ function AssessmentItem({ candidateId, assessment }: { candidateId: number; asse
         <strong>{profileTendency(assessment.profile)}</strong>
         <Meta>{formatDate(assessment.completed_at)}</Meta>
       </ItemTop>
-      {assessment.consistency === "attention" ? <Badge tone="warning">Ler com atenção</Badge> : null}
       {DISC_FACTORS.map((factor) => {
         const level = assessment.levels[factor];
         return (
@@ -135,9 +134,7 @@ export function InDepthDiscPanel({ candidateId, applications }: { candidateId: n
         <PanelTitle>{IN_DEPTH_DISC_NAME}</PanelTitle>
         {data && !data.enabled ? <ExclusiveBadge /> : null}
       </TagRow>
-      <Meta>
-        Relatório detalhado, pedido pela sua empresa. É apoio à decisão: não é teste psicológico e não deve ser o único critério de seleção.
-      </Meta>
+      <Meta>Relatório detalhado, pedido pela sua empresa.</Meta>
 
       {error ? (
         <>

@@ -74,7 +74,7 @@ describe("InDepthDiscPanel", () => {
 
     expect(await screen.findByText("Tendência de perfil DI: Perfil de exemplo")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Dominância: Alto" })).toBeInTheDocument();
-    expect(screen.getByText("Ler com atenção")).toBeInTheDocument();
+    expect(screen.queryByText("Ler com atenção")).not.toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
   });
 

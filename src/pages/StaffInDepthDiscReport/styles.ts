@@ -86,11 +86,3 @@ export const Card = styled("div", {
   backgroundColor: "$canvasAlt",
   "@media print": { breakInside: "avoid", marginBottom: "$3" },
 });
-
-export const Notice = styled("div", {
-  padding: "$3 $4",
-  border: "1px solid $warning",
-  borderRadius: "$sm",
-  backgroundColor: "$warningSubtle",
-  fontSize: "$sm",
-});

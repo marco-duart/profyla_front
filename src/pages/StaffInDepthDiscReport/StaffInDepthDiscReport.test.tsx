@@ -26,7 +26,8 @@ describe("StaffInDepthDiscReportPage", () => {
       factors: [{ key: "D", name: "Dominância", summary: "Ritmo", level_label: "Alto", step: 5, text: "Texto do fator" }],
       moment: [{ key: "energy", title: "Energia", level_label: "Estável", text: "Texto do momento" }],
       decision_style: { label: "Analítico", text: "Texto de decisão" },
-      consistency_notes: [],
+      consistency: "attention",
+      consistency_notes: ["A avaliação foi concluída em tempo muito curto."],
       consistency_flags: ["undifferentiated", "few_cautions", "too_fast"],
       sections: [
         {
@@ -45,14 +46,12 @@ describe("StaffInDepthDiscReportPage", () => {
     expect(screen.getByText("<img src=x onerror=alert(1)>")).toBeInTheDocument();
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getByRole("link", { name: "Seção qualquer" })).toHaveAttribute("href", "#secao-1");
-    expect(screen.getByText("Não é um teste psicológico.")).toBeInTheDocument();
-    const caution = screen.getByText(/não destacaram um estilo/);
-    const profile = screen.getByText("Tendência de perfil DI: Perfil de exemplo");
-    expect(caution.compareDocumentPosition(profile)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.getByText(/Quase nenhum ponto de atenção/)).toBeInTheDocument();
-    expect(screen.getAllByRole("note")).toHaveLength(3);
-    expect(screen.queryByText("Observações de consistência")).not.toBeInTheDocument();
+    expect(screen.getByText("Tendência de perfil DI: Perfil de exemplo")).toBeInTheDocument();
     expect(getInDepthDiscReport).toHaveBeenCalledWith(3);
+
+    // O relatório não traz avisos, mesmo quando a API manda os sinais.
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByText(/teste psicológico|tempo muito curto|Ler com atenção|consistência/i)).not.toBeInTheDocument();
   });
 
   it("erro ao abrir oferece tentar de novo", async () => {
