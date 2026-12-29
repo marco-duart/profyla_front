@@ -82,15 +82,15 @@ export function planLimitText(info: PlanLimitInfo): string {
 
 export type PlanLimitCta = { label: string; href: string };
 
-/** Botão do aviso de limite: "Falar com a M.A. Axis" (ou "Pedir ajuda ao Suporte Axis" quando já há prioridade). */
+/** Botão do aviso de limite: "Falar com a M.A. Axis" (ou "Pedir ajuda ao Suporte Axis" quando a empresa já tem o Suporte). */
 export function planLimitCta(plan: PlanLike, info: PlanLimitInfo, companyName: string): PlanLimitCta {
-  const priority = plan?.features?.["support.priority"] === true;
+  const hasSupport = isPremium(plan);
   const what = info.feature ? ` (${info.feature})` : "";
-  const text = priority
+  const text = hasSupport
     ? `Olá! Sou da empresa ${companyName} e preciso de ajuda com o plano do Profyla${what}.`
     : `Olá! Sou da empresa ${companyName} e quero conhecer o Suporte Axis para liberar mais no Profyla${what}.`;
   return {
-    label: priority ? "Pedir ajuda ao Suporte Axis" : "Falar com a M.A. Axis",
+    label: hasSupport ? "Pedir ajuda ao Suporte Axis" : "Falar com a M.A. Axis",
     href: `https://wa.me/${AXIS_WHATSAPP}?text=${encodeURIComponent(text)}`,
   };
 }

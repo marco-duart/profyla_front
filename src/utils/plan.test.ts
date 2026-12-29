@@ -62,8 +62,10 @@ describe("plano da empresa", () => {
       expect(decodeURIComponent(cta.href)).toContain("Padaria Pão Quente");
     });
 
-    it("quem já tem prioridade pede ajuda ao Suporte Axis", () => {
+    it("quem já tem o Suporte, em qualquer nível, pede ajuda em vez de ver a oferta", () => {
+      const essencial = { ...premium, features: { ...premium.features, "support.priority": false } };
       expect(planLimitCta(premium, lockedFeature(PLAN_FEATURE.export), "X").label).toBe("Pedir ajuda ao Suporte Axis");
+      expect(planLimitCta(essencial, lockedFeature(PLAN_FEATURE.export), "X").label).toBe("Pedir ajuda ao Suporte Axis");
     });
   });
 });
