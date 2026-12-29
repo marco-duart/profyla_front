@@ -81,6 +81,9 @@ const controlBase = {
   '&::placeholder': {
     color: "$textFaint",
   },
+  '&[aria-invalid="true"]': {
+    borderColor: "$error",
+  },
   '&:focus-visible': {
     outline: "none",
     borderColor: "$brand",
