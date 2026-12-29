@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Avatar } from "../../components/Avatar";
 import { PageSkeleton } from "../../components/PageSkeleton";
@@ -8,17 +8,14 @@ import type { Team } from "../../services/team/dto";
 import { getApiErrorMessage } from "../../utils/api-error";
 import { maskPhone } from "../../utils/masks";
 import { portalCompanyUrl } from "../../utils/portal";
-import { buildInvite, type InviteChannel, inviteWhatsappHref, isLastAdmin, ROLE_LABEL } from "../../utils/team";
+import { type InviteChannel, inviteWhatsappHref, isLastAdmin, ROLE_LABEL } from "../../utils/team";
 import { ConfirmDialog } from "../StaffKit/ConfirmDialog";
 import {
   Actions,
   Badge,
   Button,
   Empty,
-  Field,
-  Grid,
   Hero,
-  Input,
   Item,
   ItemTop,
   Lead,
@@ -29,6 +26,7 @@ import {
   PanelTitle,
   Select,
 } from "../StaffKit/styles";
+import { InviteForm } from "./InviteForm";
 
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -44,11 +42,6 @@ export function StaffTeamPage() {
   const [invitations, setInvitations] = useState<Team.Invitation[]>([]);
   const [failed, setFailed] = useState(false);
 
-  const [channel, setChannel] = useState<InviteChannel>("email");
-  const [contact, setContact] = useState("");
-  const [role, setRole] = useState<Team.Role>("recruiter");
-  const [inviteError, setInviteError] = useState("");
-  const [inviting, setInviting] = useState(false);
   const [lastInvite, setLastInvite] = useState<{ result: Team.InviteResult; phone?: string } | null>(null);
 
   const [toRemove, setToRemove] = useState<Team.Member | null>(null);
@@ -75,26 +68,11 @@ export function StaffTeamPage() {
   const companyName = currentCompany?.name ?? "sua empresa";
   const portalTeam = currentCompany ? portalCompanyUrl(portalUrl, currentCompany.coreOrgId, "equipe") : "";
 
-  async function handleInvite(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const built = buildInvite(channel, contact, role);
-    if (!built.ok) {
-      setInviteError(built.error);
-      return;
-    }
-    setInviteError("");
-    setInviting(true);
-    try {
-      const result = await inviteMember(built.params);
-      setLastInvite({ result, phone: built.params.phone });
-      setContact("");
-      toast.success(channel === "email" ? "Convite enviado por e-mail." : "Convite criado. Mande o link pelo WhatsApp.");
-      await load();
-    } catch (error) {
-      setInviteError(getApiErrorMessage(error, "Não foi possível enviar o convite."));
-    } finally {
-      setInviting(false);
-    }
+  async function handleInvite(params: Team.InviteParams, channel: InviteChannel) {
+    const result = await inviteMember(params);
+    setLastInvite({ result, phone: params.phone });
+    toast.success(channel === "email" ? "Convite enviado por e-mail." : "Convite criado. Mande o link pelo WhatsApp.");
+    await load();
   }
 
   async function handleRevoke(invitation: Team.Invitation) {
@@ -146,50 +124,7 @@ export function StaffTeamPage() {
 
       <Panel>
         <PanelTitle>Convidar uma pessoa</PanelTitle>
-        <form onSubmit={handleInvite} noValidate style={{ display: "grid", gap: "12px" }}>
-          <Grid>
-            <Field>
-              Convidar por
-              <Select
-                value={channel}
-                onChange={(event) => {
-                  setChannel(event.target.value as InviteChannel);
-                  setContact("");
-                  setInviteError("");
-                }}
-              >
-                <option value="email">E-mail</option>
-                <option value="whatsapp">WhatsApp</option>
-              </Select>
-            </Field>
-            <Field>
-              {channel === "email" ? "E-mail da pessoa" : "WhatsApp da pessoa"}
-              <Input
-                type={channel === "email" ? "email" : "tel"}
-                inputMode={channel === "email" ? "email" : "tel"}
-                placeholder={channel === "email" ? "nome@empresa.com.br" : "(62) 99999-9999"}
-                value={contact}
-                onChange={(event) => setContact(channel === "email" ? event.target.value : maskPhone(event.target.value))}
-              />
-            </Field>
-            <Field>
-              Papel
-              <Select value={role} onChange={(event) => setRole(event.target.value as Team.Role)}>
-                <option value="recruiter">{ROLE_LABEL.recruiter}</option>
-                <option value="admin">{ROLE_LABEL.admin}</option>
-              </Select>
-            </Field>
-          </Grid>
-          <Meta>
-            {ROLE_LABEL.admin}: cuida da equipe, dos dados da empresa e dos modelos. {ROLE_LABEL.recruiter}: cuida das vagas e dos candidatos.
-          </Meta>
-          {inviteError ? <Meta role="alert">{inviteError}</Meta> : null}
-          <Actions>
-            <Button type="submit" tone="brand" disabled={inviting}>
-              {inviting ? "Enviando..." : "Enviar convite"}
-            </Button>
-          </Actions>
-        </form>
+        <InviteForm onInvite={handleInvite} />
 
         {lastInvite?.result.invite_url ? (
           <Panel>
