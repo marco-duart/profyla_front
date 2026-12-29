@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { companyForms, duplicateForm, platformForms, type TemplateScope } from "../../services/admin/forms";
 import type { AdminForm } from "../../services/admin/forms/dto";
@@ -12,9 +12,7 @@ import {
   Button,
   Empty,
   Field,
-  Grid,
   Hero,
-  Input,
   Item,
   ItemTop,
   Lead,
@@ -24,16 +22,9 @@ import {
   Panel,
   PanelTitle,
   Select,
-  Textarea,
 } from "../StaffKit/styles";
-
-type FormFormState = { title: string; description: string; department: string };
-const emptyForm: FormFormState = { title: "", description: "", department: "" };
-
-type FieldFormState = { question: string; response_type: AdminForm.Field["response_type"] };
-const emptyFieldForm: FieldFormState = { question: "", response_type: "text" };
-
-const RESPONSE_TYPES: AdminForm.Field["response_type"][] = ["text", "string", "number", "boolean", "date"];
+import { TemplateForm } from "../StaffKit/TemplateForm";
+import { FieldForm } from "./FieldForm";
 
 // Na área da empresa: os modelos dela (editáveis, só pelo administrador) e os da plataforma (só leitura, com "Duplicar
 // para minha empresa"). Na área da plataforma: os modelos globais, que a equipe Maaxis mantém.
@@ -42,13 +33,14 @@ export function StaffFormsPage({ scope = "company" }: { scope?: TemplateScope })
   const forms = scope === "platform" ? platformForms : companyForms;
   const canCreate = scope === "platform" || isCompanyAdmin;
   const [items, setItems] = useState<AdminForm.Item[]>([]);
-  const [form, setForm] = useState<FormFormState>(emptyForm);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingForm, setEditingForm] = useState<AdminForm.Item | null>(null);
+  // Cada limpeza ou gravação monta um formulário novo.
+  const [detailsFormVersion, setDetailsFormVersion] = useState(0);
 
   const [selectedFormId, setSelectedFormId] = useState<string>("");
   const [selectedForm, setSelectedForm] = useState<AdminForm.Item | null>(null);
-  const [fieldForm, setFieldForm] = useState<FieldFormState>(emptyFieldForm);
-  const [editingFieldId, setEditingFieldId] = useState<number | null>(null);
+  const [editingField, setEditingField] = useState<AdminForm.Field | null>(null);
+  const [fieldFormVersion, setFieldFormVersion] = useState(0);
   const [pendingDeleteFormId, setPendingDeleteFormId] = useState<number | null>(null);
   const [deletingForm, setDeletingForm] = useState(false);
   const [pendingDeleteFieldId, setPendingDeleteFieldId] = useState<number | null>(null);
@@ -64,8 +56,7 @@ export function StaffFormsPage({ scope = "company" }: { scope?: TemplateScope })
   }, [loadForms]);
 
   useEffect(() => {
-    setEditingFieldId(null);
-    setFieldForm(emptyFieldForm);
+    setEditingField(null);
 
     if (!selectedFormId) {
       setSelectedForm(null);
@@ -84,32 +75,21 @@ export function StaffFormsPage({ scope = "company" }: { scope?: TemplateScope })
     void loadDetail();
   }, [selectedFormId, forms]);
 
-  function beginEdit(item: AdminForm.Item) {
-    setEditingId(item.id);
-    setForm({ title: item.title, description: item.description, department: item.department });
-  }
-
   function resetForm() {
-    setEditingId(null);
-    setForm(emptyForm);
+    setEditingForm(null);
+    setDetailsFormVersion((version) => version + 1);
   }
 
-  async function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    try {
-      if (editingId) {
-        await forms.update(editingId, form);
-        toast.success("Formulário atualizado.");
-      } else {
-        await forms.create(form);
-        toast.success("Formulário criado.");
-      }
-      resetForm();
-      await loadForms();
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Erro ao salvar formulário."));
+  async function saveForm(values: AdminForm.UpsertParams) {
+    if (editingForm) {
+      await forms.update(editingForm.id, values);
+      toast.success("Formulário atualizado.");
+    } else {
+      await forms.create(values);
+      toast.success("Formulário criado.");
     }
+    resetForm();
+    await loadForms();
   }
 
   async function confirmDeleteForm() {
@@ -140,14 +120,9 @@ export function StaffFormsPage({ scope = "company" }: { scope?: TemplateScope })
     }
   }
 
-  function beginEditField(field: AdminForm.Field) {
-    setEditingFieldId(field.id);
-    setFieldForm({ question: field.question, response_type: field.response_type });
-  }
-
   function resetFieldForm() {
-    setEditingFieldId(null);
-    setFieldForm(emptyFieldForm);
+    setEditingField(null);
+    setFieldFormVersion((version) => version + 1);
   }
 
   async function refreshSelectedForm() {
@@ -155,27 +130,16 @@ export function StaffFormsPage({ scope = "company" }: { scope?: TemplateScope })
     setSelectedForm(detail);
   }
 
-  async function handleFieldSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!selectedFormId) {
-      toast.error("Selecione um formulário para adicionar uma pergunta.");
-      return;
+  async function saveField(params: AdminForm.FieldParams) {
+    if (editingField) {
+      await forms.updateField(Number(selectedFormId), editingField.id, params);
+      toast.success("Pergunta atualizada.");
+    } else {
+      await forms.createField(Number(selectedFormId), params);
+      toast.success("Pergunta adicionada.");
     }
-
-    try {
-      if (editingFieldId) {
-        await forms.updateField(Number(selectedFormId), editingFieldId, fieldForm);
-        toast.success("Pergunta atualizada.");
-      } else {
-        await forms.createField(Number(selectedFormId), fieldForm);
-        toast.success("Pergunta adicionada.");
-      }
-      resetFieldForm();
-      await refreshSelectedForm();
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Erro ao salvar pergunta."));
-    }
+    resetFieldForm();
+    await refreshSelectedForm();
   }
 
   async function confirmDeleteField() {
@@ -185,7 +149,7 @@ export function StaffFormsPage({ scope = "company" }: { scope?: TemplateScope })
     try {
       await forms.removeField(Number(selectedFormId), pendingDeleteFieldId);
       toast.success("Pergunta removida.");
-      if (editingFieldId === pendingDeleteFieldId) resetFieldForm();
+      if (editingField?.id === pendingDeleteFieldId) resetFieldForm();
       setPendingDeleteFieldId(null);
       await refreshSelectedForm();
     } catch (error) {
@@ -211,27 +175,15 @@ export function StaffFormsPage({ scope = "company" }: { scope?: TemplateScope })
 
       {canCreate ? (
       <Panel>
-        <PanelTitle>{editingId ? "Editar formulário" : "Novo formulário"}</PanelTitle>
-        <form onSubmit={handleFormSubmit}>
-          <Grid>
-            <Field>
-              Título
-              <Input required value={form.title} onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))} />
-            </Field>
-            <Field>
-              Departamento
-              <Input required value={form.department} onChange={(event) => setForm((prev) => ({ ...prev, department: event.target.value }))} />
-            </Field>
-          </Grid>
-          <Field>
-            Descrição
-            <Textarea required value={form.description} onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))} />
-          </Field>
-          <Actions>
-            <Button tone="brand" type="submit">{editingId ? "Salvar" : "Criar formulário"}</Button>
-            <Button type="button" tone="ghost" onClick={resetForm}>Limpar</Button>
-          </Actions>
-        </form>
+        <PanelTitle>{editingForm ? "Editar formulário" : "Novo formulário"}</PanelTitle>
+        <TemplateForm
+          key={`${editingForm?.id ?? "new"}-${detailsFormVersion}`}
+          item={editingForm}
+          submitLabel={editingForm ? "Salvar" : "Criar formulário"}
+          errorMessage="Erro ao salvar formulário."
+          onSave={saveForm}
+          onClear={resetForm}
+        />
       </Panel>
       ) : null}
 
@@ -253,7 +205,7 @@ export function StaffFormsPage({ scope = "company" }: { scope?: TemplateScope })
                     ) : null}
                     {canEditTemplate(item, scope, isCompanyAdmin) ? (
                       <>
-                        <Button type="button" onClick={() => beginEdit(item)}>Editar</Button>
+                        <Button type="button" onClick={() => setEditingForm(item)}>Editar</Button>
                         <Button type="button" tone="danger" onClick={() => setPendingDeleteFormId(item.id)}>Excluir</Button>
                       </>
                     ) : null}
@@ -281,37 +233,12 @@ export function StaffFormsPage({ scope = "company" }: { scope?: TemplateScope })
         {selectedForm ? (
           <>
             {selectedEditable ? (
-            <form onSubmit={handleFieldSubmit}>
-              <Grid>
-                <Field>
-                  Pergunta
-                  <Textarea
-                    required
-                    value={fieldForm.question}
-                    onChange={(event) => setFieldForm((prev) => ({ ...prev, question: event.target.value }))}
-                  />
-                </Field>
-                <Field>
-                  Tipo de resposta
-                  <Select
-                    value={fieldForm.response_type}
-                    onChange={(event) => setFieldForm((prev) => ({ ...prev, response_type: event.target.value as AdminForm.Field["response_type"] }))}
-                  >
-                    {RESPONSE_TYPES.map((type) => (
-                      <option key={type} value={type}>{type}</option>
-                    ))}
-                  </Select>
-                </Field>
-              </Grid>
-              <Actions>
-                <Button tone="brand" type="submit">
-                  {editingFieldId ? "Salvar edição" : "Adicionar pergunta"}
-                </Button>
-                {editingFieldId ? (
-                  <Button type="button" tone="ghost" onClick={resetFieldForm}>Cancelar edição</Button>
-                ) : null}
-              </Actions>
-            </form>
+            <FieldForm
+              key={`${selectedForm.id}-${editingField?.id ?? "new"}-${fieldFormVersion}`}
+              field={editingField}
+              onSave={saveField}
+              onCancel={resetFieldForm}
+            />
             ) : (
               <Meta>Modelo da plataforma: só leitura. Duplique para a sua empresa para editar as perguntas.</Meta>
             )}
@@ -324,7 +251,7 @@ export function StaffFormsPage({ scope = "company" }: { scope?: TemplateScope })
                       <strong>{field.question}</strong>
                       {selectedEditable ? (
                         <Actions>
-                          <Button type="button" onClick={() => beginEditField(field)}>Editar</Button>
+                          <Button type="button" onClick={() => setEditingField(field)}>Editar</Button>
                           <Button type="button" tone="danger" onClick={() => setPendingDeleteFieldId(field.id)}>Excluir</Button>
                         </Actions>
                       ) : null}

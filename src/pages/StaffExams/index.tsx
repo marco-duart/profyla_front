@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { companyExams, duplicateExam, platformExams } from "../../services/admin/exams";
 import type { AdminExam } from "../../services/admin/exams/dto";
@@ -13,9 +13,7 @@ import {
   Button,
   Empty,
   Field,
-  Grid,
   Hero,
-  Input,
   Item,
   ItemTop,
   Lead,
@@ -25,40 +23,9 @@ import {
   Panel,
   PanelTitle,
   Select,
-  Textarea,
 } from "../StaffKit/styles";
-
-type ExamFormState = {
-  title: string;
-  description: string;
-  department: string;
-};
-
-const emptyExamForm: ExamFormState = {
-  title: "",
-  description: "",
-  department: "",
-};
-
-type QuestionFormState = {
-  text: string;
-  question_type: string;
-  alt1: string;
-  alt2: string;
-  alt3: string;
-  alt4: string;
-  correctIndex: string;
-};
-
-const emptyQuestionForm: QuestionFormState = {
-  text: "",
-  question_type: "multiple_choice",
-  alt1: "",
-  alt2: "",
-  alt3: "",
-  alt4: "",
-  correctIndex: "0",
-};
+import { TemplateForm } from "../StaffKit/TemplateForm";
+import { QuestionForm } from "./QuestionForm";
 
 // Na área da empresa: as provas dela (editáveis, só pelo administrador) e os modelos da plataforma (só leitura, com
 // "Duplicar para minha empresa"). Na área da plataforma: os modelos globais, que a equipe Maaxis mantém.
@@ -67,8 +34,9 @@ export function StaffExamsPage({ scope = "company" }: { scope?: TemplateScope })
   const exams = scope === "platform" ? platformExams : companyExams;
   const canCreate = scope === "platform" || isCompanyAdmin;
   const [items, setItems] = useState<AdminExam.Item[]>([]);
-  const [form, setForm] = useState<ExamFormState>(emptyExamForm);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingExam, setEditingExam] = useState<AdminExam.Item | null>(null);
+  // Cada limpeza ou gravação monta um formulário novo.
+  const [examFormVersion, setExamFormVersion] = useState(0);
   const [pendingDeleteExamId, setPendingDeleteExamId] = useState<number | null>(null);
   const [deletingExam, setDeletingExam] = useState(false);
   const [pendingDeleteQuestionId, setPendingDeleteQuestionId] = useState<number | null>(null);
@@ -76,8 +44,8 @@ export function StaffExamsPage({ scope = "company" }: { scope?: TemplateScope })
 
   const [selectedExamId, setSelectedExamId] = useState<string>("");
   const [selectedExam, setSelectedExam] = useState<AdminExam.Item | null>(null);
-  const [questionForm, setQuestionForm] = useState<QuestionFormState>(emptyQuestionForm);
-  const [editingQuestionId, setEditingQuestionId] = useState<number | null>(null);
+  const [editingQuestion, setEditingQuestion] = useState<AdminExam.Question | null>(null);
+  const [questionFormVersion, setQuestionFormVersion] = useState(0);
 
   const loadExams = useCallback(async () => {
     const response = await exams.list();
@@ -89,8 +57,7 @@ export function StaffExamsPage({ scope = "company" }: { scope?: TemplateScope })
   }, [loadExams]);
 
   useEffect(() => {
-    setEditingQuestionId(null);
-    setQuestionForm(emptyQuestionForm);
+    setEditingQuestion(null);
 
     if (!selectedExamId) {
       setSelectedExam(null);
@@ -109,37 +76,22 @@ export function StaffExamsPage({ scope = "company" }: { scope?: TemplateScope })
     void loadDetail();
   }, [selectedExamId, exams]);
 
-  function beginEdit(item: AdminExam.Item) {
-    setEditingId(item.id);
-    setForm({
-      title: item.title,
-      description: item.description,
-      department: item.department,
-    });
-  }
-
   function resetForm() {
-    setEditingId(null);
-    setForm(emptyExamForm);
+    setEditingExam(null);
+    setExamFormVersion((version) => version + 1);
   }
 
-  async function handleExamSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    try {
-      if (editingId) {
-        await exams.update(editingId, form);
-        toast.success("Prova atualizada.");
-      } else {
-        await exams.create(form);
-        toast.success("Prova criada.");
-      }
-
-      resetForm();
-      await loadExams();
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Erro ao salvar prova."));
+  async function saveExam(values: AdminExam.UpsertParams) {
+    if (editingExam) {
+      await exams.update(editingExam.id, values);
+      toast.success("Prova atualizada.");
+    } else {
+      await exams.create(values);
+      toast.success("Prova criada.");
     }
+
+    resetForm();
+    await loadExams();
   }
 
   async function confirmDeleteExam() {
@@ -170,70 +122,22 @@ export function StaffExamsPage({ scope = "company" }: { scope?: TemplateScope })
     }
   }
 
-  function beginEditQuestion(question: AdminExam.Question) {
-    const alternatives = question.alternatives;
-    const correctIndex = alternatives.findIndex((alternative) => alternative.correct);
-    setEditingQuestionId(question.id);
-    setQuestionForm({
-      text: question.text,
-      question_type: question.question_type,
-      alt1: alternatives[0]?.text ?? "",
-      alt2: alternatives[1]?.text ?? "",
-      alt3: alternatives[2]?.text ?? "",
-      alt4: alternatives[3]?.text ?? "",
-      correctIndex: String(Math.max(correctIndex, 0)),
-    });
-  }
-
   function resetQuestionForm() {
-    setEditingQuestionId(null);
-    setQuestionForm(emptyQuestionForm);
+    setEditingQuestion(null);
+    setQuestionFormVersion((version) => version + 1);
   }
 
-  async function handleQuestionSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!selectedExamId) {
-      toast.error("Selecione uma prova para adicionar questão.");
-      return;
+  async function saveQuestion(params: AdminExam.CreateQuestionParams) {
+    if (editingQuestion) {
+      await exams.updateQuestion(Number(selectedExamId), editingQuestion.id, params);
+      toast.success("Questão atualizada.");
+    } else {
+      await exams.createQuestion(Number(selectedExamId), params);
+      toast.success("Questão adicionada.");
     }
-
-    const alternatives = [
-      questionForm.alt1,
-      questionForm.alt2,
-      questionForm.alt3,
-      questionForm.alt4,
-    ]
-      .map((text, index) => ({ text, correct: index === Number(questionForm.correctIndex) }))
-      .filter((item) => item.text.trim().length > 0);
-
-    if (alternatives.length < 2) {
-      toast.error("Informe ao menos duas alternativas.");
-      return;
-    }
-
-    try {
-      if (editingQuestionId) {
-        await exams.updateQuestion(Number(selectedExamId), editingQuestionId, {
-          text: questionForm.text,
-          question_type: questionForm.question_type,
-          alternatives_attributes: alternatives,
-        });
-        toast.success("Questão atualizada.");
-      } else {
-        await exams.createQuestion(Number(selectedExamId), {
-          text: questionForm.text,
-          question_type: questionForm.question_type,
-          alternatives_attributes: alternatives,
-        });
-        toast.success("Questão adicionada.");
-      }
-      resetQuestionForm();
-      const detail = await exams.get(Number(selectedExamId));
-      setSelectedExam(detail);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Erro ao salvar questão."));
-    }
+    resetQuestionForm();
+    const detail = await exams.get(Number(selectedExamId));
+    setSelectedExam(detail);
   }
 
   async function confirmDeleteQuestion() {
@@ -243,7 +147,7 @@ export function StaffExamsPage({ scope = "company" }: { scope?: TemplateScope })
     try {
       await exams.removeQuestion(Number(selectedExamId), pendingDeleteQuestionId);
       toast.success("Questão removida.");
-      if (editingQuestionId === pendingDeleteQuestionId) {
+      if (editingQuestion?.id === pendingDeleteQuestionId) {
         resetQuestionForm();
       }
       setPendingDeleteQuestionId(null);
@@ -271,45 +175,15 @@ export function StaffExamsPage({ scope = "company" }: { scope?: TemplateScope })
 
       {canCreate ? (
       <Panel>
-        <PanelTitle>{editingId ? "Editar prova" : "Nova prova"}</PanelTitle>
-        <form onSubmit={handleExamSubmit}>
-          <Grid>
-            <Field>
-              Título
-              <Input
-                required
-                value={form.title}
-                onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
-              />
-            </Field>
-            <Field>
-              Departamento
-              <Input
-                required
-                value={form.department}
-                onChange={(event) => setForm((prev) => ({ ...prev, department: event.target.value }))}
-              />
-            </Field>
-          </Grid>
-
-          <Field>
-            Descrição
-            <Textarea
-              required
-              value={form.description}
-              onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
-            />
-          </Field>
-
-          <Actions>
-            <Button tone="brand" type="submit">
-              {editingId ? "Salvar" : "Criar prova"}
-            </Button>
-            <Button type="button" tone="ghost" onClick={resetForm}>
-              Limpar
-            </Button>
-          </Actions>
-        </form>
+        <PanelTitle>{editingExam ? "Editar prova" : "Nova prova"}</PanelTitle>
+        <TemplateForm
+          key={`${editingExam?.id ?? "new"}-${examFormVersion}`}
+          item={editingExam}
+          submitLabel={editingExam ? "Salvar" : "Criar prova"}
+          errorMessage="Erro ao salvar prova."
+          onSave={saveExam}
+          onClear={resetForm}
+        />
       </Panel>
       ) : null}
 
@@ -335,7 +209,7 @@ export function StaffExamsPage({ scope = "company" }: { scope?: TemplateScope })
                     ) : null}
                     {canEditTemplate(item, scope, isCompanyAdmin) ? (
                       <>
-                        <Button type="button" onClick={() => beginEdit(item)}>
+                        <Button type="button" onClick={() => setEditingExam(item)}>
                           Editar
                         </Button>
                         <Button type="button" tone="danger" onClick={() => setPendingDeleteExamId(item.id)}>
@@ -369,82 +243,12 @@ export function StaffExamsPage({ scope = "company" }: { scope?: TemplateScope })
         {selectedExam ? (
           <>
             {selectedEditable ? (
-            <form onSubmit={handleQuestionSubmit}>
-              <Grid>
-                <Field>
-                  Pergunta
-                  <Textarea
-                    required
-                    value={questionForm.text}
-                    onChange={(event) => setQuestionForm((prev) => ({ ...prev, text: event.target.value }))}
-                  />
-                </Field>
-                <Field>
-                  Tipo
-                  <Input
-                    value={questionForm.question_type}
-                    onChange={(event) =>
-                      setQuestionForm((prev) => ({ ...prev, question_type: event.target.value }))
-                    }
-                  />
-                </Field>
-                <Field>
-                  Alternativa A
-                  <Input
-                    required
-                    value={questionForm.alt1}
-                    onChange={(event) => setQuestionForm((prev) => ({ ...prev, alt1: event.target.value }))}
-                  />
-                </Field>
-                <Field>
-                  Alternativa B
-                  <Input
-                    required
-                    value={questionForm.alt2}
-                    onChange={(event) => setQuestionForm((prev) => ({ ...prev, alt2: event.target.value }))}
-                  />
-                </Field>
-                <Field>
-                  Alternativa C
-                  <Input
-                    value={questionForm.alt3}
-                    onChange={(event) => setQuestionForm((prev) => ({ ...prev, alt3: event.target.value }))}
-                  />
-                </Field>
-                <Field>
-                  Alternativa D
-                  <Input
-                    value={questionForm.alt4}
-                    onChange={(event) => setQuestionForm((prev) => ({ ...prev, alt4: event.target.value }))}
-                  />
-                </Field>
-                <Field>
-                  Indice da correta
-                  <Select
-                    value={questionForm.correctIndex}
-                    onChange={(event) =>
-                      setQuestionForm((prev) => ({ ...prev, correctIndex: event.target.value }))
-                    }
-                  >
-                    <option value="0">A</option>
-                    <option value="1">B</option>
-                    <option value="2">C</option>
-                    <option value="3">D</option>
-                  </Select>
-                </Field>
-              </Grid>
-
-              <Actions>
-                <Button tone="brand" type="submit">
-                  {editingQuestionId ? "Salvar edição" : "Adicionar questão"}
-                </Button>
-                {editingQuestionId ? (
-                  <Button type="button" tone="ghost" onClick={resetQuestionForm}>
-                    Cancelar edição
-                  </Button>
-                ) : null}
-              </Actions>
-            </form>
+            <QuestionForm
+              key={`${selectedExam.id}-${editingQuestion?.id ?? "new"}-${questionFormVersion}`}
+              question={editingQuestion}
+              onSave={saveQuestion}
+              onCancel={resetQuestionForm}
+            />
             ) : (
               <Meta>Modelo da plataforma: só leitura. Duplique para a sua empresa para editar as questões.</Meta>
             )}
@@ -457,7 +261,7 @@ export function StaffExamsPage({ scope = "company" }: { scope?: TemplateScope })
                       <strong>{question.text}</strong>
                       {selectedEditable ? (
                         <Actions>
-                          <Button type="button" onClick={() => beginEditQuestion(question)}>
+                          <Button type="button" onClick={() => setEditingQuestion(question)}>
                             Editar
                           </Button>
                           <Button type="button" tone="danger" onClick={() => setPendingDeleteQuestionId(question.id)}>
