@@ -13,7 +13,7 @@ describe("LegalDocumentPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Política de Privacidade do Profyla" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "2. Contato e encarregado de dados" })).toBeInTheDocument();
-    expect(screen.getByText(/Versão 1\.0/)).toBeInTheDocument();
+    expect(screen.getByText(/Versão 1\.1/)).toBeInTheDocument();
     expect(getLegalDocument).not.toHaveBeenCalled();
   });
 

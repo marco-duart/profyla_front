@@ -2,17 +2,17 @@ import type { Legal } from "../../services/legal/dto";
 
 // Texto da Política de Privacidade (Markdown restrito: títulos, listas e parágrafos; ver utils/markdown.ts).
 // Fica no site para o link público /privacidade nunca depender da API. Mudou o texto: atualize a versão e a data.
-export const PRIVACY_VERSION = "1.0";
+export const PRIVACY_VERSION = "1.1";
 
 const content = `# Política de Privacidade do Profyla
 
-Última atualização: 1 de novembro de 2026.
+Última atualização: 29 de dezembro de 2026.
 
 Esta Política explica como os seus dados pessoais são tratados no Profyla, plataforma de recrutamento e seleção disponível no site e no aplicativo Android "Profyla". Ela segue a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD).
 
 ## 1. Quem somos
 
-O Profyla é operado pela Maaxis, CNPJ 61.580.959/0001-38, que decide como os dados da plataforma são tratados (controladora). O Profyla liga pessoas que procuram trabalho aos processos seletivos de empresas, com perfis completos que incluem currículo e testes de perfil comportamental (DISC e Eneagrama).
+O Profyla é operado pela Maaxis, CNPJ 61.580.959/0001-38, que decide como os dados da plataforma são tratados (controladora). O Profyla liga pessoas que procuram trabalho aos processos seletivos de empresas, com perfis completos que incluem currículo e testes de perfil comportamental (DISC e Eneagrama). Há também o DISC aprofundado, feito só a pedido de uma empresa.
 
 ## 2. Contato e encarregado de dados
 
@@ -24,6 +24,7 @@ Para qualquer assunto sobre privacidade, para exercer seus direitos ou para fala
 - Perfil e currículo: telefone, bairro e cidade, data e local de nascimento, gênero, estado civil, moradia, resumo profissional, experiências, formação, habilidades, conhecimentos, links profissionais e redes sociais, foto de perfil, arquivo do currículo em PDF e documentos que você anexar.
 - Informações complementares que você escolhe preencher no currículo, como filiação, dependentes e bens. Algumas podem ser dados sensíveis (por exemplo, condição de pessoa com deficiência ou uso de medicação). O preenchimento é opcional.
 - Testes de perfil: respostas e resultados dos testes DISC e Eneagrama, quando você os faz.
+- DISC aprofundado: é feito a pedido de uma empresa, que recebe o relatório. Você não vê o resultado, só quem pediu e quando respondeu. Antes de enviar, você confirma o compartilhamento.
 - Candidaturas: vagas a que você se candidatou, etapas, entrevistas, respostas a provas e formulários, retorno do recrutador e notificações.
 - Uso e segurança: data, hora e endereço IP dos acessos e das ações na conta, para segurança e auditoria.
 - Preferências: os e-mails que você aceita receber e os documentos legais que você aceitou, com data e versão.
@@ -40,7 +41,7 @@ Para qualquer assunto sobre privacidade, para exercer seus direitos ou para fala
 
 - Criar e manter a sua conta, e entrar no app e no site: execução de contrato.
 - Montar o seu perfil e conduzir os processos seletivos de que você participa (candidaturas, entrevistas, provas): execução de contrato e procedimentos preliminares a ele.
-- Testes DISC e Eneagrama: consentimento, dado ao aceitar o aviso dos testes, e que você pode revogar.
+- Testes DISC, Eneagrama e DISC aprofundado: consentimento, dado ao aceitar o aviso dos testes, e que você pode revogar. No DISC aprofundado, também a confirmação do compartilhamento com a empresa que pediu.
 - Dados sensíveis que você preencher: consentimento específico.
 - Avisos sobre as suas candidaturas por e-mail e no app: execução de contrato.
 - E-mails de vagas novas, aniversário e resumo semanal: consentimento. Você liga e desliga em "Privacidade e e-mails".
@@ -104,5 +105,5 @@ export const privacyDocument: Legal.Document = {
   kind: "privacy",
   version: PRIVACY_VERSION,
   content,
-  published_at: "2026-11-01T00:00:00-03:00",
+  published_at: "2026-12-29T00:00:00-03:00",
 };
