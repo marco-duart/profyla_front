@@ -2,6 +2,7 @@
 import {
   createNovidadesTracker,
   novidadeBadge,
+  novidadeBadges,
   novidadeCta,
   novidadeImage,
   novidadePrice,
@@ -94,6 +95,14 @@ describe("links, imagem, preço e selo", () => {
     assert.equal(novidadeBadge("PHYSICAL_PRODUCT"), "Produto");
     assert.equal(novidadeBadge("GENERAL"), null);
     assert.equal(novidadeBadge("NOVO_TIPO"), null);
+  });
+
+  it("o selo Exclusivo vem depois da origem, só quando o painel marcou", () => {
+    const base = { id: "n1", slug: "n1", title: "Novidade" };
+    assert.deepEqual(novidadeBadges({ ...base, kind: "GENERAL" }), []);
+    assert.deepEqual(novidadeBadges({ ...base, kind: "GENERAL", exclusive: true }), ["Exclusivo"]);
+    assert.deepEqual(novidadeBadges({ ...base, kind: "SYSTEM_PROMO", exclusive: true }), ["Da Maaxis", "Exclusivo"]);
+    assert.deepEqual(novidadeBadges({ ...base, kind: "SYSTEM_PROMO", exclusive: false }), ["Da Maaxis"]);
   });
 
   it("novidadesFrom mantém a ordem e ignora lixo", () => {

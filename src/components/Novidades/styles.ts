@@ -34,6 +34,12 @@ export const Body = styled("div", {
   flex: 1,
 });
 
+export const Tags = styled("div", {
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "$1",
+});
+
 export const Tag = styled("span", {
   width: "fit-content",
   fontFamily: "$mono",
