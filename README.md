@@ -18,7 +18,7 @@ A API (Rails) fica no repositório `profyla_api`. O login é o do Maaxis Core (`
 | --- | --- |
 | `VITE_BASE_URL` | endereço da API do Profyla |
 | `VITE_MAAXIS_ISSUER` | endereço do login Maaxis (dev: `http://localhost:3030/oidc`) |
-| `VITE_MAAXIS_CLIENT_ID` | identificador do app no Core (padrão `profyla-web`) |
+| `VITE_MAAXIS_CLIENT_ID` | identificador do app no Core (`profyla-web`); obrigatória, sem ela o build falha |
 | `VITE_MAAXIS_PORTAL_URL` | portal da conta, usado em "Minha conta" (reserva; a API devolve `portalUrl` em `/api/me`) |
 
 ## Login e áreas
@@ -60,6 +60,7 @@ O workflow `.github/workflows/ci.yml` roda lint, tipos, testes e build a cada pu
 ```bash
 VITE_BASE_URL=https://api.seu-dominio.com \
 VITE_MAAXIS_ISSUER=https://id.seu-dominio.com/oidc \
+VITE_MAAXIS_CLIENT_ID=profyla-web \
 VITE_MAAXIS_PORTAL_URL=https://conta.seu-dominio.com npm run build
 ```
 
