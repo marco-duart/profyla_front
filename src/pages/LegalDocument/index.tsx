@@ -7,7 +7,7 @@ import { Markdown } from "../../components/Markdown";
 import { Article, Meta, Page, TopRow } from "./styles";
 
 // Textos que moram no site (não dependem da API): o link público precisa abrir sempre, inclusive para a loja de apps.
-// Termos de uso gerais e a exclusão da conta são do portal da conta Maaxis; aqui ficam os textos do Profyla.
+// Os termos de uso gerais são do portal da conta; aqui ficam os textos do Profyla.
 export type LegalPageKind = "privacy" | Legal.Kind;
 
 const LOCAL_DOCUMENTS: Partial<Record<LegalPageKind, Legal.Document>> = { privacy: privacyDocument };

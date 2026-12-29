@@ -1,24 +1,24 @@
 // Orientações públicas para pedir a exclusão da conta (a loja de apps exige uma página pública com isso).
-// Markdown restrito: títulos, listas e parágrafos (ver utils/markdown.ts). A conta do Profyla é a conta Maaxis: a exclusão
-// acontece no portal da conta e o Profyla anonimiza os dados quando recebe o aviso (profyla_api, evento core.user.deleted).
-export const ACCOUNT_DELETION_UPDATED_AT = "8 de dezembro de 2026";
+// Markdown restrito: títulos, listas e parágrafos (ver utils/markdown.ts). Quem apaga é a API (`DELETE /api/account`): a
+// lista do que some e do que fica tem de bater com ela.
+export const ACCOUNT_DELETION_UPDATED_AT = "29 de dezembro de 2026";
 
 export const accountDeletionContent = `# Exclusão de conta no Profyla
 
 Última atualização: ${ACCOUNT_DELETION_UPDATED_AT}.
 
-Para entrar no Profyla você usa a sua conta Maaxis, a mesma de outros sistemas da Maaxis. Por isso a exclusão da conta é feita no portal da conta Maaxis, e o Profyla apaga os seus dados quando recebe o aviso de exclusão.
+Você exclui a sua conta do Profyla dentro do próprio Profyla, no aplicativo ou no site. O seu e-mail e a sua senha também são apagados, a não ser que você os use em outro aplicativo da M.A. Axis ou faça parte de uma empresa cadastrada.
 
-## 1. Pelo aplicativo ou pelo site
+## 1. Pelo aplicativo
 
-- Entre no Profyla (no app ou em profyla.app.br) e abra a página Conta.
-- Toque em "Excluir minha conta". Ela abre o portal da conta Maaxis, na página "Privacidade".
-- No portal, siga as instruções para excluir a conta e confirme.
+- Entre no Profyla e abra a aba Perfil.
+- Toque em "Excluir minha conta do Profyla".
+- Digite EXCLUIR e confirme.
 
-## 2. Direto no portal da conta Maaxis
+## 2. Pelo site
 
-- Abra o portal da conta Maaxis e entre com a sua conta.
-- Vá até "Privacidade" e escolha excluir a conta.
+- Entre no Profyla, no fim desta página ou em profyla.app.br, na página Conta, em "Excluir minha conta do Profyla".
+- Digite EXCLUIR e confirme.
 
 ## 3. Por e-mail
 
@@ -36,7 +36,7 @@ Apagamos:
 
 - o seu perfil e o currículo, incluindo o arquivo em PDF, a foto e os documentos anexados;
 - experiências, formação, habilidades, conhecimentos e links;
-- os resultados dos testes DISC e Eneagrama;
+- os resultados dos testes DISC, DISC aprofundado e Eneagrama;
 - as notificações;
 - os textos livres das suas candidaturas: comentários de recrutadores, mensagens de entrevista e respostas de formulários.
 
@@ -48,7 +48,8 @@ Mantemos, sem identificar você: apenas o histórico numérico das candidaturas 
 
 - A exclusão é definitiva: não dá para desfazer nem recuperar a conta.
 - As candidaturas em andamento deixam de ter os seus dados, e os recrutadores não conseguem mais falar com você por elas.
-- Excluir a conta Maaxis vale para todos os sistemas da Maaxis que você usa com ela.
+- A exclusão vale só para o Profyla. Os seus dados em outros aplicativos da M.A. Axis não mudam.
+- Se você também trabalha na equipe de uma empresa no Profyla, apagamos só os seus dados de candidato. O acesso à empresa e os dados de trabalho continuam.
 - Se quiser guardar uma cópia dos seus dados do Profyla, use antes "Baixar meus dados" na página Conta.
 - Você pode usar o mesmo e-mail para criar uma nova conta depois.
 
