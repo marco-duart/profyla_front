@@ -19,11 +19,11 @@ A API (Rails) fica no repositório `profyla_api`. O login é o do Maaxis Core (`
 | `VITE_BASE_URL` | endereço da API do Profyla |
 | `VITE_MAAXIS_ISSUER` | endereço do login Maaxis (dev: `http://localhost:3030/oidc`) |
 | `VITE_MAAXIS_CLIENT_ID` | identificador do app no Core (padrão `profyla-web`) |
-| `VITE_MAAXIS_PORTAL_URL` | portal "Minha conta Maaxis" (reserva; a API devolve `portalUrl` em `/api/me`) |
+| `VITE_MAAXIS_PORTAL_URL` | portal da conta, usado em "Minha conta" (reserva; a API devolve `portalUrl` em `/api/me`) |
 
 ## Login e áreas
 
-Não existe mais cadastro nem senha no Profyla: a entrada é a conta Maaxis (Authorization Code com PKCE, `oidc-client-ts`). Retorno: `<site>/auth/callback`.
+Não existe mais cadastro nem senha no Profyla: a entrada é o login único da Maaxis (Authorization Code com PKCE, `oidc-client-ts`). Retorno: `<site>/auth/callback`.
 
 - **Entrar / Criar conta grátis** (`/entrar`): o segundo botão abre o login já na aba de cadastro (`screen_hint=signup`).
 - **Depois do login**, `GET /api/me` decide a área: candidato (`/candidate/*`), empresa (`/staff/*`) ou plataforma (`/platform/*`, só `platformAdmin`). Com mais de um papel a pessoa escolhe em `/escolher` e o Profyla lembra a última área.
@@ -31,7 +31,8 @@ Não existe mais cadastro nem senha no Profyla: a entrada é a conta Maaxis (Aut
 - **Plano**: a empresa grátis tem 1 processo aberto por vez, sem exportar, sem banco de talentos e sem pedir o DISC aprofundado (chave `profyla.in_depth_disc`). O DISC aprofundado é feito a pedido da empresa: o candidato responde em `/candidate/assessments/in-depth-disc` sem ver o resultado, e o relatório fica na ficha dele (`/staff/candidates/:id`) só para a empresa que pediu. Sem o plano, os relatórios que a empresa já tem continuam abrindo. Ao bater nesses limites (`403 PLAN_LIMIT`) a tela mostra "Disponível com o Suporte Axis" com o botão do WhatsApp da M.A. Axis. Empresa suspensa (`ORG_SUSPENDED`) fica bloqueada; Profyla desativado (`APP_NOT_ACTIVE`) pede para ativar; conta bloqueada pela moderação (`ACCOUNT_BANNED`) vê o motivo na área do candidato.
 - **Equipe e empresa**: administradores convidam e removem pessoas (`/staff/team`) e editam os dados da empresa (`/staff/company`); recrutadores só leem.
 - **Modelos Profyla**: formulários e provas globais aparecem com o selo "Modelo Profyla" e podem ser duplicados para a empresa. A equipe Maaxis mantém os globais em `/platform/*`.
-- **Conta**: "Minha conta Maaxis" e "Excluir minha conta" abrem o portal (`{portalUrl}/privacidade`); o Profyla anonimiza os dados quando a API recebe o aviso do Core.
+- **Conta**: "Conta Maaxis" é só de empresa; telas de candidato e telas mistas não usam esse nome. "Minha conta" abre `{portalUrl}/conta/{VITE_MAAXIS_CLIENT_ID}`, e o atalho para o portal da empresa só aparece com `hasCompany` no `/api/me`.
+- **Excluir a conta do Profyla**: em `/exclusao-de-conta`, página pública (exigida pela Google Play). Quem está logado, inclusive com a conta suspensa pela moderação, digita EXCLUIR e o site chama `DELETE /api/account`; depois encerra a sessão e mostra se o login também foi apagado (`accountDeleted`).
 
 Os arquivos do login ficam em `src/auth/*` (regras puras, testadas) e `src/contexts/AuthContext.tsx` (React).
 
