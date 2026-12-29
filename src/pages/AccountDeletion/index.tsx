@@ -2,19 +2,12 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { accountDeletionContent } from "../../content/legal/accountDeletion";
 import { Markdown } from "../../components/Markdown";
-import { useAuth } from "../../hooks/useAuth";
-import { portalPrivacyUrl } from "../../utils/portal";
-import { Button } from "../CandidateKit/styles";
+import { Panel, PanelTitle } from "../CandidateKit/styles";
 import { Article, Page, TopRow } from "../LegalDocument/styles";
+import { DeleteAccountSection } from "./DeleteAccountSection";
 
-/**
- * Página pública (sem login): como pedir a exclusão da conta. A conta é a conta Maaxis: o botão leva ao portal
- * (`{portalUrl}/privacidade`), onde a exclusão é feita; o Profyla apaga os dados quando recebe o aviso.
- */
+/** Página pública (exigida pela Google Play): explica a exclusão da conta do Profyla. Quem está logado exclui aqui mesmo. */
 export function AccountDeletionPage() {
-  const { portalUrl } = useAuth();
-  const privacyUrl = portalPrivacyUrl(portalUrl);
-
   useEffect(() => {
     window.document.title = "Exclusão de conta - Profyla";
   }, []);
@@ -28,14 +21,12 @@ export function AccountDeletionPage() {
 
       <Article>
         <Markdown source={accountDeletionContent} />
-        {privacyUrl ? (
-          <p>
-            <Button as="a" tone="danger" href={privacyUrl} target="_blank" rel="noreferrer">
-              Excluir minha conta no portal Maaxis
-            </Button>
-          </p>
-        ) : null}
       </Article>
+
+      <Panel css={{ width: "100%", maxWidth: "820px" }}>
+        <PanelTitle>Excluir agora</PanelTitle>
+        <DeleteAccountSection />
+      </Panel>
     </Page>
   );
 }

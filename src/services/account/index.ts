@@ -1,5 +1,5 @@
 import api from "../../configs/api";
-import type { Account, EmailPreferences, UpdateAccount } from "./dto";
+import type { Account, DeleteAccount, EmailPreferences, UpdateAccount } from "./dto";
 
 export async function getAccount(): Promise<Account.Response> {
   const response = await api.get<Account.Response>("/api/account");
@@ -23,10 +23,16 @@ export async function deletePhoto(): Promise<Account.Response> {
   return response.data;
 }
 
-// LGPD: direito de acesso (exportação). A exclusão da conta é feita no portal da conta Maaxis.
+// LGPD: direito de acesso (exportação).
 export async function exportAccountData(): Promise<Blob> {
   const response = await api.get("/api/account/export", { responseType: "blob" });
   return response.data as Blob;
+}
+
+/** Exclui só a conta do Profyla; o servidor diz se o login também foi apagado. */
+export async function deleteProfylaAccount(params: DeleteAccount.Params): Promise<DeleteAccount.Response> {
+  const response = await api.delete<DeleteAccount.Response>("/api/account", { data: params });
+  return response.data;
 }
 
 // E-mail preferences (opt-out of non-transactional e-mails).

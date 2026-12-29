@@ -50,6 +50,7 @@ import { ChooseAreaPage } from "../../pages/Auth/ChooseAreaPage";
 import { CreateCompanyForm } from "../../pages/Auth/CreateCompanyForm";
 import { EntryPage } from "../../pages/Auth/EntryPage";
 import { HomeRedirect } from "../../pages/Auth/HomeRedirect";
+import { ACCOUNT_DELETION_PATH } from "../../utils/account-deletion";
 
 // Inside an already-protected shell: only the company administrator may open this page.
 function AdminOnly({ children }: PropsWithChildren) {
@@ -86,7 +87,7 @@ export function AppRouter() {
             </RequireArea>
           }
         />
-        {/* Endereços antigos (e-mails e favoritos): não há mais tela de senha, a entrada é a da conta Maaxis. */}
+        {/* Endereços antigos (e-mails e favoritos): não há mais tela de senha, a entrada é a do login único. */}
         <Route path="/login" element={<Navigate to="/entrar" replace />} />
         <Route path="/cadastro" element={<Navigate to="/entrar" replace />} />
         <Route path="/descadastro" element={<UnsubscribePage />} />
@@ -96,7 +97,7 @@ export function AppRouter() {
         <Route path="/privacidade" element={<LegalDocumentPage kind="privacy" />} />
         <Route path="/aviso-testes" element={<LegalDocumentPage kind="assessment_notice" />} />
         <Route path="/banco-de-talentos" element={<LegalDocumentPage kind="talent_pool" />} />
-        <Route path="/exclusao-de-conta" element={<AccountDeletionPage />} />
+        <Route path={ACCOUNT_DELETION_PATH} element={<AccountDeletionPage />} />
         <Route
           path="/candidate"
           element={
