@@ -47,7 +47,8 @@ export function StaffShell() {
 
   return (
     <Layout>
-      <TopBar>
+      {/* O `display: none` do estilo de impressão perde para o `display: flex` da própria barra. */}
+      <TopBar data-print-hide>
         <MenuButton
           ref={menuButtonRef}
           type="button"

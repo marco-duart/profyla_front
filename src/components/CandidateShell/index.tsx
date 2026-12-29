@@ -51,7 +51,8 @@ export function CandidateShell() {
 
   return (
     <Layout>
-      <TopBar>
+      {/* O `display: none` do estilo de impressão perde para o `display: flex` da própria barra. */}
+      <TopBar data-print-hide>
         <TopBarBrand>
           <TopBarIcon src={icon} alt="" />
           <TopBarTitle>Profyla</TopBarTitle>
