@@ -11,6 +11,7 @@ export const PLAN_FEATURE = {
   maxOpenProcesses: "profyla.max_open_processes",
   export: "profyla.export",
   talentPool: "profyla.talent_pool",
+  inDepthDisc: "profyla.in_depth_disc",
 } as const;
 
 // Valores do plano gratuito para quando o direito da empresa ainda não chegou (os mesmos do servidor).
@@ -18,6 +19,7 @@ const FALLBACK: Record<string, boolean | number> = {
   [PLAN_FEATURE.maxOpenProcesses]: 1,
   [PLAN_FEATURE.export]: false,
   [PLAN_FEATURE.talentPool]: false,
+  [PLAN_FEATURE.inDepthDisc]: false,
 };
 
 type PlanLike = Pick<Me.Plan, "features" | "effectivePlan" | "validUntil"> | null | undefined;
@@ -67,6 +69,7 @@ export function planLabel(plan: PlanLike): string {
 const FEATURE_NAME: Record<string, string> = {
   [PLAN_FEATURE.export]: "A exportação de candidatos e processos",
   [PLAN_FEATURE.talentPool]: "O banco de talentos",
+  [PLAN_FEATURE.inDepthDisc]: "O DISC aprofundado",
 };
 
 /** Frase para quem contrata: "Você chegou ao limite de 1 processo aberto do seu plano." */
