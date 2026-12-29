@@ -12,6 +12,8 @@ import type { AdminCandidate } from "../../services/admin/candidates/dto";
 import type { DiscResult } from "../../services/assessments/disc/dto";
 import type { EneagramaResult } from "../../services/assessments/eneagrama/dto";
 import { getApiErrorMessage } from "../../utils/api-error";
+import { DISC_FACTOR_NAMES, DISC_FACTORS } from "../../utils/disc";
+import { InDepthDiscPanel } from "./InDepthDiscPanel";
 import {
   Actions,
   Badge,
@@ -35,7 +37,6 @@ import {
   TagRow,
 } from "../StaffKit/styles";
 
-const DISC_LABELS: Record<string, string> = { D: "Dominância", I: "Influência", S: "Estabilidade", C: "Conformidade" };
 const ENEAGRAMA_LABELS: Record<string, string> = {
   E1: "Reformador", E2: "Prestativo", E3: "Realizador", E4: "Individualista", E5: "Investigador",
   E6: "Leal", E7: "Entusiasta", E8: "Desafiador", E9: "Pacificador",
@@ -59,11 +60,11 @@ function DiscPanel({ assessment }: { assessment: DiscResult.Response }) {
         <>
           <Badge tone="positive">Perfil {latest.profile.label} — realizado em {formatDate(latest.completed_at)}</Badge>
 
-          {(Object.keys(DISC_LABELS) as Array<keyof DiscResult.Dimensions>).map((dimension) => (
+          {DISC_FACTORS.map((dimension) => (
             <FunnelRow key={dimension}>
               <div>
                 <FunnelLabelRow>
-                  <span>{DISC_LABELS[dimension]}</span>
+                  <span>{DISC_FACTOR_NAMES[dimension]}</span>
                   <span>{Math.round(latest.dimensions[dimension])}</span>
                 </FunnelLabelRow>
                 <FunnelTrack>
@@ -347,6 +348,8 @@ export function StaffCandidateDetailPage() {
             </List>
           )}
         </Panel>
+
+        <InDepthDiscPanel key={candidate.id} candidateId={candidate.id} applications={candidate.applications} />
 
         {candidate.disc_assessment || candidate.eneagrama_assessment ? (
           <Panel>

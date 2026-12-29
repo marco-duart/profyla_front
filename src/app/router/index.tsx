@@ -16,6 +16,7 @@ import { CandidateCurriculumImportPage } from "../../pages/CandidateCurriculumIm
 import { CandidateOpportunitiesPage } from "../../pages/CandidateOpportunities";
 import { CandidateAssessmentsPage } from "../../pages/CandidateAssessments";
 import { CandidateDiscAssessmentPage } from "../../pages/CandidateDiscAssessment";
+import { CandidateInDepthDiscAssessmentPage } from "../../pages/CandidateInDepthDiscAssessment";
 import { CandidateEneagramaAssessmentPage } from "../../pages/CandidateEneagramaAssessment";
 import { CandidateOpportunityDetailPage } from "../../pages/CandidateOpportunityDetail";
 import { StaffHomePage } from "../../pages/StaffHome";
@@ -32,6 +33,7 @@ import { StaffAuditLogsPage } from "../../pages/StaffAuditLogs";
 import { StaffComparePage } from "../../pages/StaffCompare";
 import { StaffMetricsPage } from "../../pages/StaffMetrics";
 import { StaffCandidateDetailPage } from "../../pages/StaffCandidateDetail";
+import { StaffInDepthDiscReportPage } from "../../pages/StaffInDepthDiscReport";
 import { StaffCandidatesPage } from "../../pages/StaffCandidates";
 import { PlatformHomePage } from "../../pages/PlatformHome";
 import { PlatformUsersPage } from "../../pages/PlatformUsers";
@@ -113,6 +115,7 @@ export function AppRouter() {
           <Route path="opportunities/:id" element={<CandidateOpportunityDetailPage />} />
           <Route path="assessments" element={<CandidateAssessmentsPage />} />
           <Route path="assessments/disc" element={<CandidateDiscAssessmentPage />} />
+          <Route path="assessments/in-depth-disc" element={<CandidateInDepthDiscAssessmentPage />} />
           <Route path="assessments/eneagrama" element={<CandidateEneagramaAssessmentPage />} />
           <Route path="novidades" element={<NovidadesPage kit="candidate" />} />
           <Route index element={<Navigate to="home" replace />} />
@@ -154,6 +157,7 @@ export function AppRouter() {
           <Route path="candidates" element={<StaffCandidatesPage />} />
           <Route path="candidates/compare" element={<StaffComparePage />} />
           <Route path="candidates/:id" element={<StaffCandidateDetailPage />} />
+          <Route path="candidates/:id/in-depth-disc/:assessmentId" element={<StaffInDepthDiscReportPage />} />
           <Route path="novidades" element={<NovidadesPage kit="staff" />} />
           <Route path="account" element={<StaffAccountPage />} />
           <Route index element={<Navigate to="home" replace />} />
