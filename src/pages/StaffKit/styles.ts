@@ -67,6 +67,29 @@ export const Field = styled("label", {
   letterSpacing: "0.06em",
 });
 
+export const Form = styled("form", {
+  display: "grid",
+  gap: "$3",
+});
+
+// Field with its note below: the label is a sibling of the control, so the error is not part of its name.
+export const FieldGroup = styled("div", {
+  display: "grid",
+  alignContent: "start",
+  gap: "$2",
+});
+
+export const FieldHint = styled("p", {
+  color: "$textFaint",
+  fontSize: "$sm",
+});
+
+export const FieldError = styled("p", {
+  color: "$error",
+  fontSize: "$sm",
+  fontWeight: "$semibold",
+});
+
 const controlBase = {
   minWidth: 0,
   maxWidth: "100%",
@@ -81,6 +104,9 @@ const controlBase = {
   transition: "border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease",
   '&::placeholder': {
     color: "$textFaint",
+  },
+  '&[aria-invalid="true"]': {
+    borderColor: "$error",
   },
   '&:focus-visible': {
     outline: "none",

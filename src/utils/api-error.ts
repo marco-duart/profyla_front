@@ -58,6 +58,19 @@ export function getApiErrorMessage(error: unknown, fallbackMessage: string): str
   return fallbackMessage;
 }
 
+/** Mensagens por campo (`error.details`) de um erro de validação da API. */
+export function getApiFieldErrors(error: unknown): Record<string, string> {
+  const body = bodyOf(error);
+  const details = typeof body?.error === "object" ? body.error?.details : undefined;
+  if (!details || typeof details !== "object") return {};
+
+  return Object.fromEntries(
+    Object.entries(details).flatMap(([field, messages]) =>
+      Array.isArray(messages) && messages.length > 0 ? [[field, messages.join(" ")]] : [],
+    ),
+  );
+}
+
 // Stable machine-readable code of an API error ({ error: { code } } ou `code` no topo), when present.
 export function getApiErrorCode(error: unknown): string | undefined {
   const body = bodyOf(error);
