@@ -9,6 +9,7 @@ import { getPublicJob } from "../../services/public";
 import type { PublicJobs } from "../../services/public/dto";
 import { getApiErrorCode } from "../../utils/api-error";
 import { formatDate } from "../../utils/format";
+import { OPEN_ENDED_LABEL } from "../../utils/job-options";
 import { formatCurrency } from "../../utils/masks";
 import { Badge, Button, Empty, Hero, Lead, Meta, Page, Panel, PanelTitle, ReviewLabel, ReviewRow, ReviewValue, TagRow } from "../CandidateKit/styles";
 
@@ -57,10 +58,10 @@ export function PublicJobDetailPage() {
           <PanelTitle>Sobre a vaga</PanelTitle>
           <ReviewRow><ReviewLabel>Faixa salarial</ReviewLabel><ReviewValue>{formatCurrency(job.salary) || "A combinar"}</ReviewValue></ReviewRow>
           <ReviewRow><ReviewLabel>Jornada</ReviewLabel><ReviewValue>{job.work_schedule || "-"}</ReviewValue></ReviewRow>
-          {job.closes_on ? <ReviewRow><ReviewLabel>Inscrições até</ReviewLabel><ReviewValue>{formatDate(job.closes_on)}</ReviewValue></ReviewRow> : null}
+          <ReviewRow><ReviewLabel>Inscrições até</ReviewLabel><ReviewValue>{formatDate(job.closes_on, OPEN_ENDED_LABEL)}</ReviewValue></ReviewRow>
         </Panel>
         <Panel><PanelTitle>Descrição</PanelTitle><p style={{ whiteSpace: "pre-line" }}>{job.description}</p></Panel>
-        <Panel><PanelTitle>Requisitos</PanelTitle><p style={{ whiteSpace: "pre-line" }}>{job.requirements}</p></Panel>
+        {job.requirements ? <Panel><PanelTitle>Requisitos</PanelTitle><p style={{ whiteSpace: "pre-line" }}>{job.requirements}</p></Panel> : null}
         {job.skills.length + job.knowledges.length > 0 ? (
           <Panel>
             <PanelTitle>Habilidades desejadas</PanelTitle>

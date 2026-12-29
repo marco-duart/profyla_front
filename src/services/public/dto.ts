@@ -23,7 +23,7 @@ export namespace PublicJobs {
 
   export type Detail = Summary & {
     description: string;
-    requirements: string;
+    requirements: string | null;
     work_schedule: string | null;
     skills: string[];
     knowledges: string[];
